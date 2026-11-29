@@ -112,15 +112,7 @@ export default function App() {
                         }
                     />
 
-                    <Route
-                        path="categories"
-                        element={
-                            <AdminPlaceholder
-                                title="Quản lý Danh mục kính"
-                                desc="Phân loại các dòng kính mắt: kính râm, kính cận, kính thể thao..."
-                            />
-                        }
-                    />
+                    <Route path="categories" element={<CategoryManagement />} />
 
                     <Route path="customers" element={<CustomerManagement />} />
 
