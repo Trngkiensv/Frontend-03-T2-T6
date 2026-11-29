@@ -28,27 +28,52 @@ function generateSlug(text: string) {
 
 export default function CategoryManagement() {
   const [categories, setCategories] = useState<Category[]>(initialCategories);
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
 
-  function handleNameChange(val: string) {
-    setName(val);
-    setSlug(generateSlug(val));
-  }
-
-  function handleAddCategory() {
-    if (!name.trim()) return;
-    const newCategory: Category = {
-      id: Date.now(),
-      name: name.trim(),
-      slug: slug || generateSlug(name),
-      productCount: 0,
-    };
-    setCategories((prev) => [...prev, newCategory]);
+  function openAddModal() {
+    setEditingCategory(null);
     setName("");
     setSlug("");
-    setShowAddModal(false);
+    setShowModal(true);
+  }
+
+  function openEditModal(cat: Category) {
+    setEditingCategory(cat);
+    setName(cat.name);
+    setSlug(cat.slug);
+    setShowModal(true);
+  }
+
+  function handleNameChange(val: string) {
+    setName(val);
+    if (!editingCategory) {
+      setSlug(generateSlug(val));
+    }
+  }
+
+  function handleSave() {
+    if (!name.trim()) return;
+    if (editingCategory) {
+      setCategories((prev) =>
+        prev.map((c) =>
+          c.id === editingCategory.id
+            ? { ...c, name: name.trim(), slug: slug || generateSlug(name) }
+            : c
+        )
+      );
+    } else {
+      const newCategory: Category = {
+        id: Date.now(),
+        name: name.trim(),
+        slug: slug || generateSlug(name),
+        productCount: 0,
+      };
+      setCategories((prev) => [...prev, newCategory]);
+    }
+    setShowModal(false);
   }
 
   return (
@@ -58,7 +83,7 @@ export default function CategoryManagement() {
           <h4 className="fw-bold mb-0">Quản lý Danh mục</h4>
           <small className="text-muted">Tổng: {categories.length} danh mục</small>
         </div>
-        <button className="btn btn-dark" onClick={() => setShowAddModal(true)}>
+        <button className="btn btn-dark" onClick={openAddModal}>
           + Thêm danh mục
         </button>
       </div>
@@ -87,7 +112,12 @@ export default function CategoryManagement() {
                       <span className="badge text-bg-light border text-dark">{cat.productCount} sản phẩm</span>
                     </td>
                     <td>
-                      <button className="btn btn-sm btn-outline-primary me-1">Sửa</button>
+                      <button
+                        className="btn btn-sm btn-outline-primary me-1"
+                        onClick={() => openEditModal(cat)}
+                      >
+                        Sửa
+                      </button>
                       <button className="btn btn-sm btn-outline-danger">Xóa</button>
                     </td>
                   </tr>
@@ -98,18 +128,20 @@ export default function CategoryManagement() {
         </div>
       </div>
 
-      {/* Modal Thêm mới danh mục */}
-      {showAddModal && (
+      {/* Modal Thêm mới / Chỉnh sửa danh mục */}
+      {showModal && (
         <div
           className="modal show d-block"
           style={{ background: "rgba(0,0,0,0.4)" }}
-          onClick={(e) => e.target === e.currentTarget && setShowAddModal(false)}
+          onClick={(e) => e.target === e.currentTarget && setShowModal(false)}
         >
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-title fw-bold">Thêm danh mục mới</h5>
-                <button className="btn-close" onClick={() => setShowAddModal(false)} />
+                <h5 className="modal-title fw-bold">
+                  {editingCategory ? "Chỉnh sửa danh mục" : "Thêm danh mục mới"}
+                </h5>
+                <button className="btn-close" onClick={() => setShowModal(false)} />
               </div>
               <div className="modal-body">
                 <div className="mb-3">
@@ -133,8 +165,10 @@ export default function CategoryManagement() {
                 </div>
               </div>
               <div className="modal-footer">
-                <button className="btn btn-secondary" onClick={() => setShowAddModal(false)}>Hủy</button>
-                <button className="btn btn-dark" onClick={handleAddCategory}>Thêm danh mục</button>
+                <button className="btn btn-secondary" onClick={() => setShowModal(false)}>Hủy</button>
+                <button className="btn btn-dark" onClick={handleSave}>
+                  {editingCategory ? "Lưu thay đổi" : "Thêm danh mục"}
+                </button>
               </div>
             </div>
           </div>
