@@ -49,8 +49,6 @@ export default function ProductDetail() {
             </main>
         );
     }
-
-    // Có sản phẩm rồi mới đọc dữ liệu.
     const selectedColor =
         product.colors.find((color) => color.id === selectedColorId) ||
         product.colors[0];
@@ -213,6 +211,32 @@ export default function ProductDetail() {
                     </div>
                 </div>
             </div>
+            {product.descriptionSections &&
+                product.descriptionSections.length > 0 && (
+                    <section className="mt-5 pt-4 border-top">
+                        <h2 className="h4 mb-4">Mô tả sản phẩm</h2>
+                        {product.descriptionSections.map(
+                            (section, sectionIndex) => (
+                                <article key={sectionIndex} className="mb-5">
+                                    <h3 className="h5 mb-3">{section.title}</h3>
+                                    {section.paragraphs.map(
+                                        (paragraph, paragraphIndex) => (
+                                            <p key={paragraphIndex}>
+                                                {paragraph}
+                                            </p>
+                                        ),
+                                    )}
+                                    <img
+                                        src={section.image}
+                                        alt={section.imageAlt}
+                                        className="img-fluid w-100 rounded mt-2"
+                                        loading="lazy"
+                                    />
+                                </article>
+                            ),
+                        )}
+                    </section>
+                )}
         </main>
     );
 }
