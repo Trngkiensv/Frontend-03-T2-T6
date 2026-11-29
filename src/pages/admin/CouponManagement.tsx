@@ -47,6 +47,7 @@ export default function CouponManagement() {
   const [coupons, setCoupons] = useState<Coupon[]>(initialCoupons);
   const [showAddModal, setShowAddModal] = useState(false);
   const [form, setForm] = useState<CouponForm>(emptyForm);
+  const [deleteId, setDeleteId] = useState<number | null>(null);
 
   function handleAddCoupon() {
     if (!form.code.trim() || !form.value || !form.expiresAt) return;
@@ -68,6 +69,11 @@ export default function CouponManagement() {
     setCoupons((prev) =>
       prev.map((c) => (c.id === id ? { ...c, isActive: !c.isActive } : c))
     );
+  }
+
+  function handleDelete(id: number) {
+    setCoupons((prev) => prev.filter((c) => c.id !== id));
+    setDeleteId(null);
   }
 
   return (
@@ -136,7 +142,12 @@ export default function CouponManagement() {
                       </span>
                     </td>
                     <td>
-                      <button className="btn btn-sm btn-outline-danger">Xóa</button>
+                      <button
+                        className="btn btn-sm btn-outline-danger"
+                        onClick={() => setDeleteId(c.id)}
+                      >
+                        Xóa
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -217,6 +228,29 @@ export default function CouponManagement() {
               <div className="modal-footer">
                 <button className="btn btn-secondary" onClick={() => setShowAddModal(false)}>Hủy</button>
                 <button className="btn btn-dark" onClick={handleAddCoupon}>Tạo mã</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal xác nhận xóa */}
+      {deleteId !== null && (
+        <div
+          className="modal show d-block"
+          style={{ background: "rgba(0,0,0,0.4)" }}
+        >
+          <div className="modal-dialog modal-dialog-centered modal-sm">
+            <div className="modal-content">
+              <div className="modal-header border-0 pb-0">
+                <h6 className="modal-title fw-bold text-danger">Xác nhận xóa</h6>
+              </div>
+              <div className="modal-body pt-1">
+                <p className="mb-0">Bạn chắc chắn muốn xóa mã giảm giá này? Hành động này không thể hoàn tác.</p>
+              </div>
+              <div className="modal-footer border-0 pt-0">
+                <button className="btn btn-secondary btn-sm" onClick={() => setDeleteId(null)}>Hủy</button>
+                <button className="btn btn-danger btn-sm" onClick={() => handleDelete(deleteId)}>Xóa</button>
               </div>
             </div>
           </div>
