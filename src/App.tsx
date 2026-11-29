@@ -18,6 +18,8 @@ import { useCart } from "./context/CartContext";
 import ProductDetail from "./pages/ProductDetail";
 import CustomerManagement from "./pages/admin/CustomerManagement";
 import OrderManagement from "./pages/admin/OrderManagement";
+import CouponManagement from "./pages/admin/CouponManagement";
+import CategoryManagement from "./pages/admin/CategoryManagement";
 import ProductList from "./pages/ProductList";
 
 export default function App() {
@@ -98,15 +100,7 @@ export default function App() {
 
                     <Route path="orders" element={<OrderManagement />} />
 
-                    <Route
-                        path="coupons"
-                        element={
-                            <AdminPlaceholder
-                                title="Quản lý Mã giảm giá"
-                                desc="Tạo mã khuyến mãi, thiết lập tỷ lệ giảm giá, hạn dùng và bật/tắt voucher."
-                            />
-                        }
-                    />
+                    <Route path="coupons" element={<CouponManagement />} />
 
                     <Route
                         path="banners"
