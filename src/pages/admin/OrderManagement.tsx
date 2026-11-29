@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatPrice } from "../../utils/format";
+
 import {
-  loadOrders,
+  getOrders,
   updateOrderStatus,
-} from "../../utils/orderStorage";
+} from "../../services/mockApi";
+
 import type { Order, OrderStatus } from "../../types/order";
+
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   pending: "Chờ xác nhận",
@@ -32,26 +35,26 @@ export default function OrderManagement() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
 
-  const loadOrderList = () => {
-    setIsLoading(true);
-    setErrorMessage("");
+  const loadOrderList = async () => {
+  setIsLoading(true);
+  setErrorMessage("");
 
-    try {
-      setOrders(loadOrders());
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Không thể tải danh sách đơn hàng"
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  try {
+    setOrders(await getOrders());
+  } catch (error) {
+    setErrorMessage(
+      error instanceof Error
+        ? error.message
+        : "Không thể tải danh sách đơn hàng"
+    );
+  } finally {
+    setIsLoading(false);
+  }
+};
 
-  useEffect(() => {
-    loadOrderList();
-  }, []);
+useEffect(() => {
+  void loadOrderList();
+}, []);
 
   const filteredOrders = useMemo(() => {
     const normalizedSearch = searchValue.trim().toLowerCase();
@@ -77,33 +80,33 @@ export default function OrderManagement() {
       );
   }, [orders, searchValue, statusFilter]);
 
-  const handleStatusChange = (
-    orderId: string,
-    status: OrderStatus
-  ) => {
-    try {
-      setErrorMessage("");
-      const updatedOrder = updateOrderStatus(orderId, status);
+  const handleStatusChange = async (
+  orderId: string,
+  status: OrderStatus
+) => {
+  try {
+    setErrorMessage("");
+    const updatedOrder = await updateOrderStatus(orderId, status);
 
-      setOrders((currentOrders) =>
-        currentOrders.map((order) =>
-          order.id === updatedOrder.id ? updatedOrder : order
-        )
-      );
+    setOrders((currentOrders) =>
+      currentOrders.map((order) =>
+        order.id === updatedOrder.id ? updatedOrder : order
+      )
+    );
 
-      setSelectedOrder((currentOrder) =>
-        currentOrder?.id === updatedOrder.id
-          ? updatedOrder
-          : currentOrder
-      );
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Không thể cập nhật trạng thái đơn hàng"
-      );
-    }
-  };
+    setSelectedOrder((currentOrder) =>
+      currentOrder?.id === updatedOrder.id
+        ? updatedOrder
+        : currentOrder
+    );
+  } catch (error) {
+    setErrorMessage(
+      error instanceof Error
+        ? error.message
+        : "Không thể cập nhật trạng thái đơn hàng"
+    );
+  }
+};
 
   const getTotalQuantity = (order: Order) =>
     order.items.reduce(

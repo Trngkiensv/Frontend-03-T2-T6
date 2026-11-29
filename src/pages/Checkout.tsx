@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { formatPrice } from "../utils/format";
-import { addOrder } from "../utils/orderStorage";
+import { createOrder } from "../services/mockApi";
 import type { Order } from "../types/order";
 
 export default function Checkout() {
@@ -43,7 +43,9 @@ export default function Checkout() {
     );
   }
 
-  const handleSubmitOrder = (e: React.FormEvent) => {
+  const handleSubmitOrder = async (
+  e: React.FormEvent
+) => {
     e.preventDefault();
     if (!fullName.trim() || !phone.trim() || !address.trim()) {
       alert("Vui lòng điền đầy đủ Họ tên, Số điện thoại và Địa chỉ nhận hàng!");
@@ -66,7 +68,7 @@ export default function Checkout() {
       status: "pending",
       createdAt: new Date().toISOString(),
     };
-    addOrder(newOrder);
+    await createOrder(newOrder);
 
     setCreatedOrderId(orderId);
     setOrderSuccess(true);
