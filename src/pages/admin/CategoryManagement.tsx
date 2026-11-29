@@ -32,6 +32,7 @@ export default function CategoryManagement() {
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
+  const [deleteCat, setDeleteCat] = useState<Category | null>(null);
 
   function openAddModal() {
     setEditingCategory(null);
@@ -76,6 +77,11 @@ export default function CategoryManagement() {
     setShowModal(false);
   }
 
+  function handleDeleteCategory(id: number) {
+    setCategories((prev) => prev.filter((c) => c.id !== id));
+    setDeleteCat(null);
+  }
+
   return (
     <div className="container-fluid py-4">
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -118,7 +124,12 @@ export default function CategoryManagement() {
                       >
                         Sửa
                       </button>
-                      <button className="btn btn-sm btn-outline-danger">Xóa</button>
+                      <button
+                        className="btn btn-sm btn-outline-danger"
+                        onClick={() => setDeleteCat(cat)}
+                      >
+                        Xóa
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -168,6 +179,43 @@ export default function CategoryManagement() {
                 <button className="btn btn-secondary" onClick={() => setShowModal(false)}>Hủy</button>
                 <button className="btn btn-dark" onClick={handleSave}>
                   {editingCategory ? "Lưu thay đổi" : "Thêm danh mục"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal xác nhận xóa danh mục */}
+      {deleteCat !== null && (
+        <div
+          className="modal show d-block"
+          style={{ background: "rgba(0,0,0,0.4)" }}
+        >
+          <div className="modal-dialog modal-dialog-centered modal-sm">
+            <div className="modal-content">
+              <div className="modal-header border-0 pb-0">
+                <h6 className="modal-title fw-bold text-danger">Xác nhận xóa</h6>
+              </div>
+              <div className="modal-body pt-1">
+                <p className="mb-1">
+                  Xóa danh mục <strong>"{deleteCat.name}"</strong>?
+                </p>
+                {deleteCat.productCount > 0 && (
+                  <div className="alert alert-warning py-1 px-2 small mb-0 mt-2">
+                    ⚠️ Danh mục đang có <strong>{deleteCat.productCount}</strong> sản phẩm liên kết!
+                  </div>
+                )}
+              </div>
+              <div className="modal-footer border-0 pt-0">
+                <button className="btn btn-secondary btn-sm" onClick={() => setDeleteCat(null)}>
+                  Hủy
+                </button>
+                <button
+                  className="btn btn-danger btn-sm"
+                  onClick={() => handleDeleteCategory(deleteCat.id)}
+                >
+                  Xóa
                 </button>
               </div>
             </div>
