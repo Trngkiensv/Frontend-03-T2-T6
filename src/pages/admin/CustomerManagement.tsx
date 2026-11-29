@@ -16,25 +16,25 @@ export default function CustomerManagement() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
 
-  const loadUserList = () => {
-    setIsLoading(true);
-    setErrorMessage("");
+  const loadUserList = async () => {
+  setIsLoading(true);
+  setErrorMessage("");
 
-    try {
-      setUsers(getUsers());
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Không thể tải danh sách người dùng"
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  try {
+    setUsers(await getUsers());
+  } catch (error) {
+    setErrorMessage(
+      error instanceof Error
+        ? error.message
+        : "Không thể tải danh sách người dùng"
+    );
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   useEffect(() => {
-    loadUserList();
+    void loadUserList();
   }, []);
 
   const filteredUsers = useMemo(() => {
@@ -68,6 +68,7 @@ export default function CustomerManagement() {
     try {
       setErrorMessage("");
       await updateUserRole(targetUser.id, role);
+      await loadUserList();
       loadUserList();
     } catch (error) {
       setErrorMessage(
@@ -97,7 +98,7 @@ export default function CustomerManagement() {
     try {
       setErrorMessage("");
       await deleteUser(targetUser.id);
-      loadUserList();
+      await loadUserList();
     } catch (error) {
       setErrorMessage(
         error instanceof Error

@@ -1,0 +1,179 @@
+# API Specification - BlackGlasses
+
+**Base URL:** `https://api.mockfly.dev/mocks/f12fd106-edd2-422b-993d-7a4859484434`
+
+---
+
+## 1. Đăng ký tài khoản
+
+- **Endpoint:** `POST /register`
+- **Mô tả:** Gửi thông tin đăng ký tài khoản mới.
+
+### Request Body
+
+```json
+{
+  "email": "newuser@blackglasses.vn",
+  "password": "user123",
+  "fullName": "Nguyễn Văn User",
+  "phone": "0912345678",
+  "address": "Hà Nội"
+}
+```
+
+### Response thành công
+
+```json
+{
+  "message": "Đăng ký thành công"
+}
+```
+
+### Response khi email đã tồn tại
+
+```json
+{
+  "message": "Email đã tồn tại"
+}
+```
+
+---
+
+## 2. Đăng nhập
+
+- **Endpoint:** `POST /login`
+- **Mô tả:** Gửi email và mật khẩu; Frontend đối chiếu credentials với response mock.
+
+### Request Body
+
+```json
+{
+  "email": "user@blackglasses.vn",
+  "password": "user123"
+}
+```
+
+### Response thành công
+
+```json
+{
+  "id": "user-001",
+  "fullName": "Nguyễn Văn User",
+  "email": "user@blackglasses.vn",
+  "password": "user123",
+  "phone": "0912345678",
+  "address": "Hà Nội",
+  "role": "User",
+  "createdAt": "2026-11-29T00:00:00.000Z"
+}
+```
+
+---
+
+## 3. Lấy danh sách người dùng
+
+- **Endpoint:** `GET /users`
+- **Mô tả:** Lấy danh sách user và admin.
+- **Request Body:** Không có.
+
+### Response thành công
+
+```json
+[
+  {
+    "id": "user-001",
+    "fullName": "Nguyễn Văn User",
+    "email": "user@blackglasses.vn",
+    "phone": "0912345678",
+    "address": "Hà Nội",
+    "role": "User",
+    "createdAt": "2026-11-29T00:00:00.000Z"
+  },
+  {
+    "id": "admin-001",
+    "fullName": "Quản trị viên",
+    "email": "admin@blackglasses.vn",
+    "password": "admin123",
+    "phone": "0900000000",
+    "address": "",
+    "role": "Admin"
+  }
+]
+```
+
+---
+
+## 4. Lấy danh sách đơn hàng
+
+- **Endpoint:** `GET /orders`
+- **Mô tả:** Lấy danh sách đơn hàng.
+- **Request Body:** Không có.
+
+### Response thành công
+
+```json
+[
+  {
+    "id": "BG-849201",
+    "fullName": "Nguyễn Văn Tuấn",
+    "phone": "0912345678",
+    "address": "Số 12 đường Lê Lợi, Quận 1, TP. Hồ Chí Minh",
+    "note": "Giao trong giờ hành chính",
+    "paymentMethod": "cod",
+    "items": [
+      {
+        "id": 1,
+        "name": "Classic Black",
+        "price": 450000,
+        "image": "https://placehold.co/600x400?text=Classic+Black",
+        "isFeatured": true,
+        "isBestSeller": true,
+        "isNew": false,
+        "quantity": 1
+      },
+      {
+        "id": 3,
+        "name": "Aviator Gold",
+        "price": 590000,
+        "image": "https://placehold.co/600x400?text=Aviator+Gold",
+        "isFeatured": true,
+        "isBestSeller": true,
+        "isNew": false,
+        "quantity": 1
+      }
+    ],
+    "subtotal": 1040000,
+    "shippingFee": 0,
+    "discountAmount": 104000,
+    "finalTotal": 936000,
+    "status": "pending",
+    "createdAt": "2026-11-29T09:00:00.000Z"
+  },
+  {
+    "id": "BG-731924",
+    "fullName": "Trần Thị Mai",
+    "phone": "0988765432",
+    "address": "Tòa Landmark 81, Bình Thạnh, TP. Hồ Chí Minh",
+    "note": "Gọi trước khi giao",
+    "paymentMethod": "banking",
+    "items": [
+      {
+        "id": 2,
+        "name": "Round Honey",
+        "price": 390000,
+        "image": "https://placehold.co/600x400?text=Round+Honey",
+        "isFeatured": true,
+        "isBestSeller": false,
+        "isNew": true,
+        "quantity": 2
+      }
+    ],
+    "subtotal": 780000,
+    "shippingFee": 30000,
+    "discountAmount": 0,
+    "finalTotal": 810000,
+    "status": "shipping",
+    "createdAt": "2026-11-29T08:30:00.000Z"
+  }
+]
+```
