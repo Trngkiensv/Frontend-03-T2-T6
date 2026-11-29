@@ -27,8 +27,42 @@ function isExpired(dateStr: string) {
   return new Date(dateStr) < new Date();
 }
 
+type CouponForm = {
+  code: string;
+  type: DiscountType;
+  value: string;
+  minOrder: string;
+  expiresAt: string;
+};
+
+const emptyForm: CouponForm = {
+  code: "",
+  type: "percent",
+  value: "",
+  minOrder: "",
+  expiresAt: "",
+};
+
 export default function CouponManagement() {
   const [coupons, setCoupons] = useState<Coupon[]>(initialCoupons);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [form, setForm] = useState<CouponForm>(emptyForm);
+
+  function handleAddCoupon() {
+    if (!form.code.trim() || !form.value || !form.expiresAt) return;
+    const newCoupon: Coupon = {
+      id: Date.now(),
+      code: form.code.toUpperCase().trim(),
+      type: form.type,
+      value: Number(form.value),
+      minOrder: Number(form.minOrder) || 0,
+      expiresAt: form.expiresAt,
+      isActive: true,
+    };
+    setCoupons((prev) => [newCoupon, ...prev]);
+    setForm(emptyForm);
+    setShowAddModal(false);
+  }
 
   return (
     <div className="container-fluid py-4">
@@ -37,6 +71,9 @@ export default function CouponManagement() {
           <h4 className="fw-bold mb-0">Quản lý Mã giảm giá</h4>
           <small className="text-muted">Tổng: {coupons.length} mã</small>
         </div>
+        <button className="btn btn-dark" onClick={() => setShowAddModal(true)}>
+          + Thêm mã giảm giá
+        </button>
       </div>
 
       {/* Bảng danh sách */}
@@ -91,6 +128,83 @@ export default function CouponManagement() {
           </div>
         </div>
       </div>
+
+      {/* Modal Thêm mới */}
+      {showAddModal && (
+        <div
+          className="modal show d-block"
+          style={{ background: "rgba(0,0,0,0.4)" }}
+          onClick={(e) => e.target === e.currentTarget && setShowAddModal(false)}
+        >
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">Thêm mã giảm giá mới</h5>
+                <button className="btn-close" onClick={() => setShowAddModal(false)} />
+              </div>
+              <div className="modal-body">
+                <div className="mb-3">
+                  <label className="form-label fw-semibold">Mã code <span className="text-danger">*</span></label>
+                  <input
+                    className="form-control"
+                    placeholder="VD: SUMMER2026"
+                    value={form.code}
+                    onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
+                  />
+                </div>
+                <div className="row g-2 mb-3">
+                  <div className="col-6">
+                    <label className="form-label fw-semibold">Loại giảm giá</label>
+                    <select
+                      className="form-select"
+                      value={form.type}
+                      onChange={(e) => setForm((f) => ({ ...f, type: e.target.value as DiscountType }))}
+                    >
+                      <option value="percent">Phần trăm (%)</option>
+                      <option value="fixed">Số tiền cố định (VND)</option>
+                    </select>
+                  </div>
+                  <div className="col-6">
+                    <label className="form-label fw-semibold">
+                      Giá trị giảm <span className="text-danger">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      className="form-control"
+                      placeholder={form.type === "percent" ? "VD: 15" : "VD: 50000"}
+                      value={form.value}
+                      onChange={(e) => setForm((f) => ({ ...f, value: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                <div className="mb-3">
+                  <label className="form-label fw-semibold">Đơn hàng tối thiểu (VND)</label>
+                  <input
+                    type="number"
+                    className="form-control"
+                    placeholder="VD: 300000 (để trống nếu 0)"
+                    value={form.minOrder}
+                    onChange={(e) => setForm((f) => ({ ...f, minOrder: e.target.value }))}
+                  />
+                </div>
+                <div className="mb-3">
+                  <label className="form-label fw-semibold">Hạn sử dụng <span className="text-danger">*</span></label>
+                  <input
+                    type="date"
+                    className="form-control"
+                    value={form.expiresAt}
+                    onChange={(e) => setForm((f) => ({ ...f, expiresAt: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button className="btn btn-secondary" onClick={() => setShowAddModal(false)}>Hủy</button>
+                <button className="btn btn-dark" onClick={handleAddCoupon}>Tạo mã</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
