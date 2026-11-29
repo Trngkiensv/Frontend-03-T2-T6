@@ -64,6 +64,12 @@ export default function CouponManagement() {
     setShowAddModal(false);
   }
 
+  function toggleStatus(id: number) {
+    setCoupons((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, isActive: !c.isActive } : c))
+    );
+  }
+
   return (
     <div className="container-fluid py-4">
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -114,8 +120,19 @@ export default function CouponManagement() {
                       </span>
                     </td>
                     <td>
-                      <span className={`badge ${c.isActive && !isExpired(c.expiresAt) ? "text-bg-success" : "text-bg-secondary"}`}>
-                        {c.isActive && !isExpired(c.expiresAt) ? "Đang hoạt động" : "Tắt"}
+                      <div className="form-check form-switch d-inline-block">
+                        <input
+                          className="form-check-input"
+                          type="checkbox"
+                          role="switch"
+                          checked={c.isActive}
+                          disabled={isExpired(c.expiresAt)}
+                          onChange={() => toggleStatus(c.id)}
+                          title={isExpired(c.expiresAt) ? "Mã đã hết hạn, không thể kích hoạt" : "Bật/tắt mã"}
+                        />
+                      </div>
+                      <span className={`badge ms-2 ${c.isActive && !isExpired(c.expiresAt) ? "text-bg-success" : "text-bg-secondary"}`}>
+                        {isExpired(c.expiresAt) ? "Hết hạn" : c.isActive ? "Hoạt động" : "Tắt"}
                       </span>
                     </td>
                     <td>
