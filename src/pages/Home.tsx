@@ -6,7 +6,7 @@ import type { ProductResponse } from "../types/product";
 
 export default function Home() {
     const { data, error, loading } = useAPI<ProductResponse>(
-        "https://api.mockfly.dev/mocks/bb5dda88-6781-4978-a985-b68f6a0c945f/products",
+        "https://json-server-gamma-gold.vercel.app/products",
     );
     let products;
     if (Array.isArray(data)) {
@@ -19,7 +19,7 @@ export default function Home() {
         error: bannerError,
         loading: bannerLoading,
     } = useAPI<BannerResponse>(
-        "https://api.mockfly.dev/mocks/bb5dda88-6781-4978-a985-b68f6a0c945f/banner",
+        "https://json-server-gamma-gold.vercel.app/banners",
     );
     let banners;
     if (Array.isArray(bannerData)) {

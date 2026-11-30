@@ -28,4 +28,22 @@ export interface ProductDetailData extends Product {
         image: string;
         imageAlt: string;
     }[];
+    ratingAverage?: number;
+    reviewCount?: number;
+    reviewPreviews?: ReviewPreview[];
+}
+export interface ReviewPreview {
+    id: number;
+    rating: number;
+    comment: string;
+    userName: string;
+    createdAt: string;
+}
+
+export interface Review extends ReviewPreview {
+    productId: number;
+    size: string;
+    color: string;
+    title: string;
+    images: string[];
 }

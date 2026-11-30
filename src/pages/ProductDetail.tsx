@@ -4,7 +4,7 @@ import useAPI from "../hooks/useAPI";
 import type { ProductDetailData } from "../types/product";
 import { useCart } from "../context/CartContext";
 import { formatPrice } from "../utils/format";
-
+import ProductReviews from "../components/ProductReviews";
 export default function ProductDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -13,14 +13,16 @@ export default function ProductDetail() {
     const [selectedColorId, setSelectedColorId] = useState("");
     const [selectedSize, setSelectedSize] = useState("");
     const [imageIndex, setImageIndex] = useState(0);
+    const [showFullDescription, setShowFullDescription] = useState(false);
     useEffect(() => {
         setSelectedColorId("");
         setSelectedSize("");
         setImageIndex(0);
         setQuantity(1);
+        setShowFullDescription(false);
     }, [id]);
     const { data, error, loading } = useAPI<ProductDetailData>(
-        `https://api.mockfly.dev/mocks/bb5dda88-6781-4978-a985-b68f6a0c945f/products/${id}`,
+        `https://json-server-gamma-gold.vercel.app/products/${id}`,
     );
 
     const product = data;
@@ -215,28 +217,57 @@ export default function ProductDetail() {
                 product.descriptionSections.length > 0 && (
                     <section className="mt-5 pt-4 border-top">
                         <h2 className="h4 mb-4">Mô tả sản phẩm</h2>
-                        {product.descriptionSections.map(
-                            (section, sectionIndex) => (
-                                <article key={sectionIndex} className="mb-5">
-                                    <h3 className="h5 mb-3">{section.title}</h3>
-                                    {section.paragraphs.map(
-                                        (paragraph, paragraphIndex) => (
-                                            <p key={paragraphIndex}>
-                                                {paragraph}
-                                            </p>
-                                        ),
-                                    )}
-                                    <img
-                                        src={section.image}
-                                        alt={section.imageAlt}
-                                        className="img-fluid w-100 rounded mt-2"
-                                        loading="lazy"
-                                    />
-                                </article>
-                            ),
-                        )}
+                        <div
+                            id="product-description-content"
+                            style={{
+                                maxHeight: showFullDescription
+                                    ? "none"
+                                    : "300px",
+                                overflow: "hidden",
+                            }}
+                        >
+                            {product.descriptionSections.map(
+                                (section, sectionIndex) => (
+                                    <article
+                                        key={sectionIndex}
+                                        className="mb-5"
+                                    >
+                                        <h3 className="h5 mb-3">
+                                            {section.title}
+                                        </h3>
+                                        {section.paragraphs.map(
+                                            (paragraph, paragraphIndex) => (
+                                                <p key={paragraphIndex}>
+                                                    {paragraph}
+                                                </p>
+                                            ),
+                                        )}
+                                        <img
+                                            src={section.image}
+                                            alt={section.imageAlt}
+                                            className="img-fluid w-100 rounded mt-2"
+                                            loading="lazy"
+                                        />
+                                    </article>
+                                ),
+                            )}
+                        </div>
+                        <div className="text-center mt-3">
+                            <button
+                                type="button"
+                                className="btn btn-outline-dark px-4"
+                                aria-expanded={showFullDescription}
+                                aria-controls="product-description-content"
+                                onClick={() =>
+                                    setShowFullDescription(!showFullDescription)
+                                }
+                            >
+                                {showFullDescription ? "Thu gọn" : "Xem thêm"}
+                            </button>
+                        </div>
                     </section>
                 )}
+            <ProductReviews key={product.id} product={product} />
         </main>
     );
 }
