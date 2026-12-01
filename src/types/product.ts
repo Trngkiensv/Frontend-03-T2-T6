@@ -6,6 +6,10 @@ export interface Product {
     isFeatured: boolean;
     isBestSeller: boolean;
     isNew: boolean;
+    gender?: string;
+    shape?: string;
+    frameType?: string;
+    brand?: string;
 }
 export type ProductResponse = Product[] | { products: Product[] };
 
