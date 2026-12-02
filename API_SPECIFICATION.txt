@@ -1,7 +1,10 @@
 # API Specification - BlackGlasses
 
-**Base URL:** `https://api.mockfly.dev/mocks/f12fd106-edd2-422b-993d-7a4859484434`
+Base URL sản phẩm:
+https://json-server-gamma-gold.vercel.app
 
+Base URL tài khoản và đơn hàng:
+https://api.mockfly.dev/mocks/f12fd106-edd2-422b-993d-7a4859484434
 ---
 
 ## 1. Đăng ký tài khoản
@@ -177,3 +180,178 @@
   }
 ]
 ```
+
+---
+
+## 5. Lấy chi tiết sản phẩm
+
+- **Base URL:** `https://json-server-gamma-gold.vercel.app`
+- **Endpoint:** `GET /products/{id}`
+- **Mô tả:** Lấy thông tin một sản phẩm theo ID để hiển thị trang chi tiết, gồm hình ảnh, màu sắc, kích thước, tồn kho từng phân loại và mô tả.
+- **Request Body:** Không có.
+
+### Path Parameter
+
+| Tham số | Kiểu dữ liệu | Bắt buộc | Mô tả |
+| --- | --- | --- | --- |
+| `id` | integer | Có | ID sản phẩm cần lấy. Ví dụ: `1`. |
+
+`{id}` là giá trị ID được thay vào đường dẫn, tương ứng với `:id` trong route React.
+
+### Request mẫu
+
+```http
+GET https://json-server-gamma-gold.vercel.app/products/1
+```
+
+### Response thành công — 200 OK
+
+Response là một object sản phẩm. Ví dụ theo dữ liệu mẫu:
+
+```json
+{
+  "id": 1,
+  "sku": "SG-001",
+  "name": "Classic Black",
+  "image": "/images/product-1-color-1-front.svg",
+  "isNew": false,
+  "price": 450000,
+  "sizes": [
+    "S",
+    "M",
+    "L"
+  ],
+  "colors": [
+    {
+      "id": "p1-c1",
+      "hex": "#24262B",
+      "name": "Đen than",
+      "images": [
+        "/images/product-1-color-1-front.svg",
+        "/images/product-1-color-1-angle.svg",
+        "/images/product-1-color-1-detail.svg"
+      ]
+    },
+    {
+      "id": "p1-c2",
+      "hex": "#747A80",
+      "name": "Xám đá",
+      "images": [
+        "/images/product-1-color-2-front.svg",
+        "/images/product-1-color-2-angle.svg",
+        "/images/product-1-color-2-detail.svg"
+      ]
+    }
+  ],
+  "isDemo": true,
+  "variants": [
+    {
+      "size": "S",
+      "stock": 4,
+      "colorId": "p1-c1"
+    },
+    {
+      "size": "M",
+      "stock": 6,
+      "colorId": "p1-c1"
+    },
+    {
+      "size": "L",
+      "stock": 8,
+      "colorId": "p1-c1"
+    },
+    {
+      "size": "S",
+      "stock": 9,
+      "colorId": "p1-c2"
+    },
+    {
+      "size": "M",
+      "stock": 11,
+      "colorId": "p1-c2"
+    },
+    {
+      "size": "L",
+      "stock": 0,
+      "colorId": "p1-c2"
+    }
+  ],
+  "categoryId": 1,
+  "frameShape": "rectangle",
+  "isFeatured": true,
+  "isBestSeller": true,
+  "shortDescription": "Gọng vuông đen gọn gàng, dễ kết hợp trong nhịp sống hằng ngày.",
+  "descriptionSections": [
+    {
+      "image": "/images/product-1-color-1-angle.svg",
+      "title": "Thiết kế Classic Black",
+      "imageAlt": "Classic Black, góc nghiêng màu Đen than — minh họa demo.",
+      "paragraphs": [
+        "Classic Black bắt đầu từ dáng vuông quen thuộc với phần viền rõ ràng. Bảng màu tối giản giúp tổng thể trang phục thêm mạch lạc."
+      ]
+    },
+    {
+      "image": "/images/product-1-color-2-detail.svg",
+      "title": "Gợi ý phối cùng Classic Black",
+      "imageAlt": "Classic Black, chi tiết màu Xám đá — minh họa demo.",
+      "paragraphs": [
+        "Thử phối với áo thun trơn, sơ mi sáng màu hoặc blazer. Xám đá là một lựa chọn khác khi bạn muốn thay đổi sắc đen quen thuộc."
+      ]
+    }
+  ]
+}
+```
+
+### Mô tả các trường
+
+| Trường | Kiểu dữ liệu | Ý nghĩa |
+| --- | --- | --- |
+| `id` | integer | ID sản phẩm. |
+| `sku` | string | Mã sản phẩm, ví dụ `SG-001`. |
+| `name` | string | Tên sản phẩm. |
+| `image` | string | Đường dẫn ảnh đại diện. |
+| `isNew` | boolean | Đánh dấu sản phẩm mới. |
+| `price` | number | Giá bán, đơn vị VND. |
+| `sizes` | string[] | Danh sách kích thước có thể chọn. |
+| `colors` | object[] | Danh sách màu sắc và bộ ảnh tương ứng. |
+| `isDemo` | boolean | Đánh dấu dữ liệu sản phẩm demo. |
+| `variants` | object[] | Các phân loại theo màu sắc, kích thước và số lượng tồn kho. |
+| `categoryId` | integer | ID danh mục của sản phẩm. |
+| `frameShape` | string | Kiểu dáng gọng, ví dụ `rectangle`. |
+| `isFeatured` | boolean | Đánh dấu sản phẩm nổi bật. |
+| `isBestSeller` | boolean | Đánh dấu sản phẩm bán chạy. |
+| `shortDescription` | string | Mô tả ngắn của sản phẩm. |
+| `descriptionSections` | object[] | Các phần mô tả chi tiết kèm ảnh minh họa. |
+
+### Cấu trúc từng màu trong `colors`
+
+| Trường | Kiểu dữ liệu | Ý nghĩa |
+| --- | --- | --- |
+| `id` | string | ID màu, ví dụ `p1-c1`. |
+| `hex` | string | Mã màu để hiển thị nút chọn màu. |
+| `name` | string | Tên màu hiển thị. |
+| `images` | string[] | Danh sách ảnh của màu này. |
+
+### Cấu trúc từng phân loại trong `variants`
+
+| Trường | Kiểu dữ liệu | Ý nghĩa |
+| --- | --- | --- |
+| `size` | string | Kích thước, tương ứng với một giá trị trong `sizes`. |
+| `stock` | integer | Số lượng còn lại của phân loại. Giá trị `0` nghĩa là phân loại này hết hàng. |
+| `colorId` | string | Tham chiếu đến `id` của một màu trong `colors`. |
+
+Ví dụ: màu `p1-c2`, size `L` có `stock: 0` thì phân loại đó hết hàng; những phân loại khác vẫn có thể còn hàng.
+
+### Cấu trúc từng phần trong `descriptionSections`
+
+| Trường | Kiểu dữ liệu | Ý nghĩa |
+| --- | --- | --- |
+| `image` | string | Đường dẫn ảnh minh họa. |
+| `title` | string | Tiêu đề phần mô tả. |
+| `imageAlt` | string | Nội dung cho thuộc tính `alt` của ảnh. |
+| `paragraphs` | string[] | Danh sách các đoạn mô tả. |
+
+### Đường dẫn hình ảnh
+
+Các đường dẫn `/images/...svg` trong response bắt đầu từ gốc của website. Khi dùng trực tiếp trong `<img src>`, trình duyệt tải ảnh từ cùng origin với trang frontend. Nếu ảnh được phục vụ ở API hoặc một tên miền khác, frontend cần ghép đúng tên miền chứa ảnh.
+
