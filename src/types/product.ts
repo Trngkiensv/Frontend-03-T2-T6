@@ -6,6 +6,8 @@ export interface Product {
     isFeatured: boolean;
     isBestSeller: boolean;
     isNew: boolean;
+    ratingAverage?: number;
+    reviewCount?: number;
     gender?: string;
     shape?: string;
     frameType?: string;
@@ -32,8 +34,6 @@ export interface ProductDetailData extends Product {
         image: string;
         imageAlt: string;
     }[];
-    ratingAverage?: number;
-    reviewCount?: number;
     reviewPreviews?: ReviewPreview[];
 }
 export interface ReviewPreview {
