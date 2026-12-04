@@ -1,4 +1,4 @@
-import type { Product } from "../types/product";
+import type { Product, Review } from "../types/product";
 import { useCart } from "../context/CartContext";
 import { formatPrice } from "../utils/format";
 import { Link } from "react-router-dom";
@@ -9,7 +9,8 @@ interface ProductCardProps {
 
 export default function ProductCard({ product }: ProductCardProps) {
     const { addToCart } = useCart();
-
+    const rating = product.ratingAverage || 0;
+    const starCount = Math.min(5, Math.max(0, Math.round(rating)));
     return (
         <article className="card h-100 shadow-sm">
             <img
@@ -34,6 +35,17 @@ export default function ProductCard({ product }: ProductCardProps) {
                 <p className="card-text fw-bold text-danger">
                     {formatPrice(product.price)}
                 </p>
+                <div className="d-flex align-items-center gap-2 mb-3">
+                    <span className="text-warning">
+                        {"★".repeat(starCount)}
+                        <span className="text-secondary">
+                            {"☆".repeat(5 - starCount)}
+                        </span>
+                    </span>
+                    <span className="small text-secondary">
+                        {rating.toFixed(1)}/5
+                    </span>
+                </div>
                 <Link
                     to={`/products/${product.id}`}
                     className="btn btn-outline-dark btn-sm mb-2"
