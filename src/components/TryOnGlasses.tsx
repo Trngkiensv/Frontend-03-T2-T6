@@ -1,52 +1,57 @@
 import { useState } from "react";
 import type { ChangeEvent } from "react";
+import FaceAnalysis from "./FaceAnalysis";
 
-export default function TryOnGlasses() {
+interface TryOnGlassesProps {
+    glassesImage: string;
+}
+
+export default function TryOnGlasses({ glassesImage }: TryOnGlassesProps) {
     const [isOpen, setIsOpen] = useState(false);
-    const [images, setImages] = useState<string[]>(
-        JSON.parse(localStorage.getItem("try-on-images") || "[]")
-    );
-
+    const [images, setImages] = useState<string[]>(() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem("try-on-images") || "[]");
+            return Array.isArray(saved) ? saved.slice(0, 3) : [];
+        } catch {
+            return [];
+        }
+    });
     function saveImages(newImages: string[]) {
-        setImages(newImages);
-        localStorage.setItem(
-            "try-on-images",
-            JSON.stringify(newImages)
-        );
+        try {
+            localStorage.setItem("try-on-images", JSON.stringify(newImages));
+            setImages(newImages);
+        } catch {
+            alert("Lỗi lưu");
+        }
     }
 
     function handleUpload(event: ChangeEvent<HTMLInputElement>) {
         const file = event.target.files?.[0];
-
-        if (!file) return;
-
-        if (images.length >= 3) {
-            alert("Chỉ được tải tối đa 3 ảnh");
+        event.target.value = "";
+        if (!file || images.length >= 3) return;
+        if (!file.type.startsWith("image/")) {
+            alert("chọn file ảnh.");
             return;
         }
 
         const reader = new FileReader();
-
         reader.onload = () => {
-            const image = reader.result;
-
-            if (typeof image === "string") {
-                saveImages([...images, image]);
+            if (typeof reader.result === "string") {
+                saveImages([...images, reader.result]);
             }
         };
-
+        reader.onerror = () => alert("Không đọc được ảnh.");
         reader.readAsDataURL(file);
-        event.target.value = "";
     }
 
     function removeImage(index: number) {
-        const newImages = images.filter((_, i) => i !== index);
-        saveImages(newImages);
+        saveImages(images.filter((_, i) => i !== index));
     }
 
     return (
         <div className="mt-4">
             <button
+                type="button"
                 className="btn btn-outline-primary"
                 onClick={() => setIsOpen(!isOpen)}
             >
@@ -62,21 +67,26 @@ export default function TryOnGlasses() {
                         onChange={handleUpload}
                         disabled={images.length >= 3}
                     />
-                    <div className="d-flex gap-3 flex-wrap">
+                    <div className="d-flex flex-wrap gap-3">
                         {images.map((image, index) => (
-                            <div key={index}>
+                            <div key={image} style={{ width: 200 }}>
                                 <img
                                     src={image}
-                                    alt="Ảnh của bạn"
-                                    width={120}
-                                    height={150}
+                                    alt={`Ảnh của bạn ${index + 1}`}
+                                    className="img-fluid rounded border"
                                 />
                                 <button
-                                    className="btn btn-danger btn-sm d-block mt-2"
+                                    type="button"
+                                    className="btn btn-danger btn-sm mt-2"
                                     onClick={() => removeImage(index)}
                                 >
                                     Xóa ảnh
                                 </button>
+                                <FaceAnalysis
+                                    key={glassesImage}
+                                    image={image}
+                                    glassesImage={glassesImage}
+                                />
                             </div>
                         ))}
                     </div>

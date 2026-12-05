@@ -211,7 +211,7 @@ export default function ProductDetail() {
                         >
                             Mua ngay
                         </button>
-                        <TryOnGlasses />
+                        <TryOnGlasses glassesImage={mainImage} />
                     </div>
                 </div>
             </div>
