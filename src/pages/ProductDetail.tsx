@@ -5,6 +5,7 @@ import type { ProductDetailData } from "../types/product";
 import { useCart } from "../context/CartContext";
 import { formatPrice } from "../utils/format";
 import ProductReviews from "../components/ProductReviews";
+import TryOnGlasses from "../components/TryOnGlasses";
 export default function ProductDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -210,6 +211,7 @@ export default function ProductDetail() {
                         >
                             Mua ngay
                         </button>
+                        <TryOnGlasses glassesImage={mainImage} />
                     </div>
                 </div>
             </div>
