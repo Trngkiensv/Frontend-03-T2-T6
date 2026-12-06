@@ -1,11 +1,33 @@
 import { useEffect, useState } from "react";
 import { banners as initialBanners } from "../../data/banners";
-import { getBanners } from "../../services/bannerService";
+import {
+  createBanner,
+  deleteBannerApi,
+  getBanners,
+  updateBanner,
+} from "../../services/bannerService";
 import type { Banner } from "../../types/banner";
+
+const BANNERS_STORAGE_KEY = "blackglasses-admin-banners";
 
 export interface AdminBanner extends Banner {
   link: string;
   isActive: boolean;
+}
+
+function readCachedBanners(): AdminBanner[] | null {
+  try {
+    const raw = localStorage.getItem(BANNERS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AdminBanner[];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedBanners(list: AdminBanner[]) {
+  localStorage.setItem(BANNERS_STORAGE_KEY, JSON.stringify(list));
 }
 
 function toAdminBanners(list: Banner[]): AdminBanner[] {
@@ -39,14 +61,25 @@ export default function BannerManagement() {
   const [form, setForm] = useState<BannerForm>(emptyForm);
   const [deleteBanner, setDeleteBanner] = useState<AdminBanner | null>(null);
 
-  const loadBannerList = async () => {
+  const loadBannerList = async (forceApi = false) => {
     setIsLoading(true);
     setErrorMessage("");
+    if (!forceApi) {
+      const cached = readCachedBanners();
+      if (cached) {
+        setBannerList(cached);
+        setIsLoading(false);
+        return;
+      }
+    }
     try {
       const apiBanners = await getBanners();
-      setBannerList(toAdminBanners(apiBanners));
+      const normalized = toAdminBanners(apiBanners);
+      setBannerList(normalized);
+      saveCachedBanners(normalized);
     } catch {
-      setBannerList(seedBanners);
+      const fallback = readCachedBanners() ?? seedBanners;
+      setBannerList(fallback);
       setErrorMessage("Không thể tải banner từ Fake API, đang hiển thị dữ liệu dự phòng.");
     } finally {
       setIsLoading(false);
@@ -73,30 +106,52 @@ export default function BannerManagement() {
     setShowModal(true);
   }
 
-  function handleSaveBanner() {
+  async function handleSaveBanner() {
     if (!form.title.trim() || !form.image.trim()) return;
     if (editingBanner) {
-      setBannerList((prev) =>
-        prev.map((b) =>
-          b.id === editingBanner.id
-            ? {
-                ...b,
-                title: form.title.trim(),
-                image: form.image.trim(),
-                link: form.link.trim() || "/products",
-              }
-            : b
-        )
-      );
+      const payload = {
+        title: form.title.trim(),
+        image: form.image.trim(),
+        link: form.link.trim() || "/products",
+      };
+      try {
+        await updateBanner(editingBanner.id, {
+          title: payload.title,
+          image: payload.image,
+        });
+      } catch {
+        // Server mock có thể chỉ đọc, vẫn giữ thay đổi local
+      }
+      setBannerList((prev) => {
+        const next = prev.map((b) =>
+          b.id === editingBanner.id ? { ...b, ...payload } : b
+        );
+        saveCachedBanners(next);
+        return next;
+      });
     } else {
-      const newBanner: AdminBanner = {
+      const draftBanner: AdminBanner = {
         id: Date.now(),
         title: form.title.trim(),
         image: form.image.trim(),
         link: form.link.trim() || "/products",
         isActive: true,
       };
-      setBannerList((prev) => [...prev, newBanner]);
+      try {
+        const created = await createBanner({
+          id: draftBanner.id,
+          title: draftBanner.title,
+          image: draftBanner.image,
+        });
+        draftBanner.id = created.id ?? draftBanner.id;
+      } catch {
+        // Giữ banner mới trong localStorage nếu mock server từ chối POST
+      }
+      setBannerList((prev) => {
+        const next = [...prev, draftBanner];
+        saveCachedBanners(next);
+        return next;
+      });
     }
     setForm(emptyForm);
     setEditingBanner(null);
@@ -104,9 +159,13 @@ export default function BannerManagement() {
   }
 
   function toggleBannerActive(id: number) {
-    setBannerList((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, isActive: !b.isActive } : b))
-    );
+    setBannerList((prev) => {
+      const next = prev.map((b) =>
+        b.id === id ? { ...b, isActive: !b.isActive } : b
+      );
+      saveCachedBanners(next);
+      return next;
+    });
   }
 
   function moveBanner(index: number, direction: -1 | 1) {
@@ -116,12 +175,22 @@ export default function BannerManagement() {
       const next = [...prev];
       const [item] = next.splice(index, 1);
       next.splice(targetIndex, 0, item);
+      saveCachedBanners(next);
       return next;
     });
   }
 
-  function handleDeleteBanner(id: number) {
-    setBannerList((prev) => prev.filter((b) => b.id !== id));
+  async function handleDeleteBanner(id: number) {
+    try {
+      await deleteBannerApi(id);
+    } catch {
+      // Server mock có thể không hỗ trợ DELETE, vẫn cập nhật local
+    }
+    setBannerList((prev) => {
+      const next = prev.filter((b) => b.id !== id);
+      saveCachedBanners(next);
+      return next;
+    });
     setDeleteBanner(null);
   }
 
@@ -136,7 +205,7 @@ export default function BannerManagement() {
           <button
             type="button"
             className="btn btn-outline-secondary"
-            onClick={() => void loadBannerList()}
+            onClick={() => void loadBannerList(true)}
             disabled={isLoading}
           >
             {isLoading ? "Đang tải..." : "Tải lại API"}
