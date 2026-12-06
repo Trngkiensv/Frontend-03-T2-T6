@@ -11,6 +11,10 @@ export interface StoreSettingsData {
   freeShippingThreshold: number;
   deliveryNote: string;
   enableCod: boolean;
+  facebookUrl: string;
+  instagramUrl: string;
+  tiktokUrl: string;
+  zaloPhone: string;
 }
 
 const defaultSettings: StoreSettingsData = {
@@ -23,6 +27,10 @@ const defaultSettings: StoreSettingsData = {
   freeShippingThreshold: 500000,
   deliveryNote: "Giao hàng toàn quốc từ 2 - 4 ngày làm việc",
   enableCod: true,
+  facebookUrl: "https://facebook.com/blackglasses",
+  instagramUrl: "https://instagram.com/blackglasses",
+  tiktokUrl: "https://tiktok.com/@blackglasses",
+  zaloPhone: "0000000000",
 };
 
 export default function StoreSettings() {
@@ -154,6 +162,57 @@ export default function StoreSettings() {
                   Cho phép thanh toán khi nhận hàng (COD)
                 </label>
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mạng xã hội */}
+      <div className="card shadow-sm border-0 mb-4">
+        <div className="card-header bg-white py-3">
+          <h6 className="fw-bold mb-0">Liên kết mạng xã hội</h6>
+        </div>
+        <div className="card-body">
+          <div className="row g-3">
+            <div className="col-12 col-md-6">
+              <label className="form-label fw-semibold">Facebook URL</label>
+              <input
+                type="url"
+                className="form-control"
+                placeholder="https://facebook.com/..."
+                value={settings.facebookUrl}
+                onChange={(e) => setSettings((s) => ({ ...s, facebookUrl: e.target.value }))}
+              />
+            </div>
+            <div className="col-12 col-md-6">
+              <label className="form-label fw-semibold">Instagram URL</label>
+              <input
+                type="url"
+                className="form-control"
+                placeholder="https://instagram.com/..."
+                value={settings.instagramUrl}
+                onChange={(e) => setSettings((s) => ({ ...s, instagramUrl: e.target.value }))}
+              />
+            </div>
+            <div className="col-12 col-md-6">
+              <label className="form-label fw-semibold">TikTok URL</label>
+              <input
+                type="url"
+                className="form-control"
+                placeholder="https://tiktok.com/@..."
+                value={settings.tiktokUrl}
+                onChange={(e) => setSettings((s) => ({ ...s, tiktokUrl: e.target.value }))}
+              />
+            </div>
+            <div className="col-12 col-md-6">
+              <label className="form-label fw-semibold">Số Zalo hỗ trợ</label>
+              <input
+                type="text"
+                className="form-control"
+                placeholder="09xx xxx xxx"
+                value={settings.zaloPhone}
+                onChange={(e) => setSettings((s) => ({ ...s, zaloPhone: e.target.value }))}
+              />
             </div>
           </div>
         </div>
