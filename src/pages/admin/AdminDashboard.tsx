@@ -1,16 +1,68 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { loadOrders } from "../../utils/orderStorage";
-import { products } from "../../data/products";
+import { products as fallbackProducts } from "../../data/products";
+import { getOrders } from "../../services/mockApi";
+import { getProducts } from "../../services/productService";
 import { formatPrice } from "../../utils/format";
-import type { OrderStatus } from "../../types/order";
+import type { Order, OrderStatus } from "../../types/order";
+import type { Product } from "../../types/product";
 import "./AdminDashboard.css";
 
 type TimeRange = "today" | "week" | "month" | "all";
 
 export default function AdminDashboard() {
   const [timeRange, setTimeRange] = useState<TimeRange>("all");
-  const orders = useMemo(() => loadOrders(), []);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [productList, setProductList] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [apiNotice, setApiNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function fetchDashboardData() {
+      setIsLoading(true);
+      setApiNotice("");
+
+      const [ordersResult, productsResult] = await Promise.allSettled([
+        getOrders(),
+        getProducts(),
+      ]);
+
+      if (!active) return;
+
+      const errors: string[] = [];
+
+      if (ordersResult.status === "fulfilled") {
+        setOrders(ordersResult.value);
+      } else {
+        setOrders(loadOrders());
+        errors.push("đơn hàng");
+      }
+
+      if (productsResult.status === "fulfilled") {
+        setProductList(productsResult.value);
+      } else {
+        setProductList(fallbackProducts);
+        errors.push("sản phẩm");
+      }
+
+      if (errors.length > 0) {
+        setApiNotice(
+          `Không thể tải dữ liệu ${errors.join(" và ")} từ API, đang hiển thị dữ liệu dự phòng.`
+        );
+      }
+
+      setIsLoading(false);
+    }
+
+    void fetchDashboardData();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Lọc đơn hàng theo khoảng thời gian được chọn
   const filteredOrders = useMemo(() => {
@@ -42,7 +94,7 @@ export default function AdminDashboard() {
     return filteredOrders.filter((o) => o.status === "pending").length;
   }, [filteredOrders]);
 
-  const totalProductsCount = products.length;
+  const totalProductsCount = productList.length;
 
   // 5 đơn hàng mới nhất
   const recentOrders = useMemo(() => {
@@ -62,14 +114,14 @@ export default function AdminDashboard() {
       }
     });
 
-    return products
+    return productList
       .map((p) => ({
         ...p,
         sold: counts[p.id] || (p.isBestSeller ? 24 : p.isFeatured ? 15 : 6),
       }))
       .sort((a, b) => b.sold - a.sold)
       .slice(0, 4);
-  }, [filteredOrders]);
+  }, [filteredOrders, productList]);
 
   const maxSold = useMemo(() => {
     return Math.max(...topSellingProducts.map((p) => p.sold), 1);
@@ -108,6 +160,18 @@ export default function AdminDashboard() {
 
   return (
     <div className="admin-dashboard">
+      {apiNotice && (
+        <div className="alert alert-warning py-2 px-3 mb-3 small" role="alert">
+          {apiNotice}
+        </div>
+      )}
+
+      {isLoading && (
+        <div className="alert alert-light border py-2 px-3 mb-3 small" role="status">
+          Đang đồng bộ số liệu thống kê từ Fake API...
+        </div>
+      )}
+
       {/* Thanh bộ lọc thời gian */}
       <div className="dashboard-filter-bar">
         <div>
