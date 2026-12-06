@@ -18,6 +18,7 @@ import { useCart } from "./context/CartContext";
 import ProductDetail from "./pages/ProductDetail";
 import CustomerManagement from "./pages/admin/CustomerManagement";
 import OrderManagement from "./pages/admin/OrderManagement";
+import BannerManagement from "./pages/admin/BannerManagement";
 import CouponManagement from "./pages/admin/CouponManagement";
 import CategoryManagement from "./pages/admin/CategoryManagement";
 import ProductList from "./pages/ProductList";
@@ -103,15 +104,7 @@ export default function App() {
 
                     <Route path="coupons" element={<CouponManagement />} />
 
-                    <Route
-                        path="banners"
-                        element={
-                            <AdminPlaceholder
-                                title="Quản lý Banner Slider"
-                                desc="Thêm, sửa ảnh banner quảng cáo hiển thị ở đầu trang chủ khách hàng."
-                            />
-                        }
-                    />
+                    <Route path="banners" element={<BannerManagement />} />
 
                     <Route path="categories" element={<CategoryManagement />} />
 
