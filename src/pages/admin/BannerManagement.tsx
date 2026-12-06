@@ -27,26 +27,60 @@ const emptyForm: BannerForm = {
 
 export default function BannerManagement() {
   const [bannerList, setBannerList] = useState<AdminBanner[]>(seedBanners);
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const [editingBanner, setEditingBanner] = useState<AdminBanner | null>(null);
   const [form, setForm] = useState<BannerForm>(emptyForm);
 
   function openAddModal() {
+    setEditingBanner(null);
     setForm(emptyForm);
-    setShowAddModal(true);
+    setShowModal(true);
   }
 
-  function handleAddBanner() {
+  function openEditModal(banner: AdminBanner) {
+    setEditingBanner(banner);
+    setForm({
+      title: banner.title,
+      image: banner.image,
+      link: banner.link,
+    });
+    setShowModal(true);
+  }
+
+  function handleSaveBanner() {
     if (!form.title.trim() || !form.image.trim()) return;
-    const newBanner: AdminBanner = {
-      id: Date.now(),
-      title: form.title.trim(),
-      image: form.image.trim(),
-      link: form.link.trim() || "/products",
-      isActive: true,
-    };
-    setBannerList((prev) => [...prev, newBanner]);
+    if (editingBanner) {
+      setBannerList((prev) =>
+        prev.map((b) =>
+          b.id === editingBanner.id
+            ? {
+                ...b,
+                title: form.title.trim(),
+                image: form.image.trim(),
+                link: form.link.trim() || "/products",
+              }
+            : b
+        )
+      );
+    } else {
+      const newBanner: AdminBanner = {
+        id: Date.now(),
+        title: form.title.trim(),
+        image: form.image.trim(),
+        link: form.link.trim() || "/products",
+        isActive: true,
+      };
+      setBannerList((prev) => [...prev, newBanner]);
+    }
     setForm(emptyForm);
-    setShowAddModal(false);
+    setEditingBanner(null);
+    setShowModal(false);
+  }
+
+  function toggleBannerActive(id: number) {
+    setBannerList((prev) =>
+      prev.map((b) => (b.id === id ? { ...b, isActive: !b.isActive } : b))
+    );
   }
 
   return (
@@ -88,13 +122,35 @@ export default function BannerManagement() {
                 <small className="text-muted text-truncate mb-3">
                   Đích: <code>{banner.link}</code>
                 </small>
-                <div className="mt-auto d-flex justify-content-end gap-2">
-                  <button type="button" className="btn btn-sm btn-outline-primary" disabled>
-                    Sửa
-                  </button>
-                  <button type="button" className="btn btn-sm btn-outline-danger" disabled>
-                    Xóa
-                  </button>
+                <div className="mt-auto d-flex justify-content-between align-items-center gap-2">
+                  <div className="form-check form-switch mb-0">
+                    <input
+                      className="form-check-input"
+                      type="checkbox"
+                      role="switch"
+                      id={`banner-active-${banner.id}`}
+                      checked={banner.isActive}
+                      onChange={() => toggleBannerActive(banner.id)}
+                    />
+                    <label
+                      className="form-check-label small"
+                      htmlFor={`banner-active-${banner.id}`}
+                    >
+                      Hiển thị
+                    </label>
+                  </div>
+                  <div className="d-flex gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-primary"
+                      onClick={() => openEditModal(banner)}
+                    >
+                      Sửa
+                    </button>
+                    <button type="button" className="btn btn-sm btn-outline-danger" disabled>
+                      Xóa
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -102,18 +158,20 @@ export default function BannerManagement() {
         ))}
       </div>
 
-      {/* Modal Thêm banner mới */}
-      {showAddModal && (
+      {/* Modal Thêm / Chỉnh sửa banner */}
+      {showModal && (
         <div
           className="modal show d-block"
           style={{ background: "rgba(0,0,0,0.4)" }}
-          onClick={(e) => e.target === e.currentTarget && setShowAddModal(false)}
+          onClick={(e) => e.target === e.currentTarget && setShowModal(false)}
         >
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-title fw-bold">Thêm banner mới</h5>
-                <button type="button" className="btn-close" onClick={() => setShowAddModal(false)} />
+                <h5 className="modal-title fw-bold">
+                  {editingBanner ? "Chỉnh sửa banner" : "Thêm banner mới"}
+                </h5>
+                <button type="button" className="btn-close" onClick={() => setShowModal(false)} />
               </div>
               <div className="modal-body">
                 <div className="mb-3">
@@ -163,11 +221,11 @@ export default function BannerManagement() {
                 )}
               </div>
               <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setShowAddModal(false)}>
+                <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>
                   Hủy
                 </button>
-                <button type="button" className="btn btn-dark" onClick={handleAddBanner}>
-                  Thêm banner
+                <button type="button" className="btn btn-dark" onClick={handleSaveBanner}>
+                  {editingBanner ? "Lưu thay đổi" : "Thêm banner"}
                 </button>
               </div>
             </div>
