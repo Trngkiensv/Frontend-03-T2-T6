@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { products as initialProducts } from "../../data/products";
+import { getProducts } from "../../services/productService";
 import type { Product } from "../../types/product";
 import { formatPrice } from "../../utils/format";
 
@@ -24,7 +25,9 @@ const emptyForm: ProductForm = {
 };
 
 export default function ProductManagement() {
-  const [productList, setProductList] = useState<Product[]>(initialProducts);
+  const [productList, setProductList] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
   const [searchValue, setSearchValue] = useState("");
   const [filter, setFilter] = useState<FilterType>("all");
 
@@ -37,6 +40,24 @@ export default function ProductManagement() {
   // Phân trang
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 5;
+
+  const loadProductList = async () => {
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      const apiProducts = await getProducts();
+      setProductList(apiProducts);
+    } catch {
+      setProductList(initialProducts);
+      setErrorMessage("Không thể tải sản phẩm từ Fake API, đang hiển thị dữ liệu dự phòng.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadProductList();
+  }, []);
 
   const filtered = productList.filter((p) => {
     const matchSearch = p.name.toLowerCase().includes(searchValue.toLowerCase());
@@ -107,10 +128,26 @@ export default function ProductManagement() {
           <h4 className="fw-bold mb-0">Quản lý Sản phẩm</h4>
           <small className="text-muted">Tổng: {productList.length} sản phẩm</small>
         </div>
-        <button className="btn btn-dark" onClick={openAddModal}>
-          + Thêm sản phẩm
-        </button>
+        <div className="d-flex gap-2">
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            onClick={() => void loadProductList()}
+            disabled={isLoading}
+          >
+            {isLoading ? "Đang tải..." : "Tải lại API"}
+          </button>
+          <button className="btn btn-dark" onClick={openAddModal}>
+            + Thêm sản phẩm
+          </button>
+        </div>
       </div>
+
+      {errorMessage && (
+        <div className="alert alert-warning py-2 px-3 mb-3 small" role="alert">
+          {errorMessage}
+        </div>
+      )}
 
       {/* Thanh tìm kiếm + bộ lọc */}
       <div className="row g-2 mb-3">
@@ -120,7 +157,10 @@ export default function ProductManagement() {
             className="form-control"
             placeholder="Tìm theo tên sản phẩm..."
             value={searchValue}
-            onChange={(e) => setSearchValue(e.target.value)}
+            onChange={(e) => {
+              setSearchValue(e.target.value);
+              setCurrentPage(1);
+            }}
           />
         </div>
         <div className="col-12 col-md-6">
@@ -134,7 +174,10 @@ export default function ProductManagement() {
               <button
                 key={opt.value}
                 className={`btn btn-sm ${filter === opt.value ? "btn-dark" : "btn-outline-secondary"}`}
-                onClick={() => setFilter(opt.value as FilterType)}
+                onClick={() => {
+                  setFilter(opt.value as FilterType);
+                  setCurrentPage(1);
+                }}
               >
                 {opt.label}
               </button>
@@ -161,14 +204,22 @@ export default function ProductManagement() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.length === 0 && (
+                {isLoading && (
+                  <tr>
+                    <td colSpan={8} className="text-center text-muted py-4">
+                      Đang tải danh sách sản phẩm từ API...
+                    </td>
+                  </tr>
+                )}
+                {!isLoading && filtered.length === 0 && (
                   <tr>
                     <td colSpan={8} className="text-center text-muted py-4">
                       Không tìm thấy sản phẩm nào.
                     </td>
                   </tr>
                 )}
-                {paginated.map((product, index) => (
+                {!isLoading &&
+                  paginated.map((product, index) => (
                   <tr key={product.id}>
                     <td className="text-muted">{(currentPage - 1) * PAGE_SIZE + index + 1}</td>
                     <td>
