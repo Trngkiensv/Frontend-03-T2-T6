@@ -1,23 +1,32 @@
 import { useState } from "react";
+import { formatPrice } from "../../utils/format";
 
-export interface StoreInfoSettings {
+export interface StoreSettingsData {
   storeName: string;
   address: string;
   hotline: string;
   email: string;
   openHours: string;
+  shippingFee: number;
+  freeShippingThreshold: number;
+  deliveryNote: string;
+  enableCod: boolean;
 }
 
-const defaultStoreInfo: StoreInfoSettings = {
+const defaultSettings: StoreSettingsData = {
   storeName: "BLACKGLASSES",
   address: "123 Đường Demo, Phường Mẫu, TP. HCM",
   hotline: "0000 000 000",
   email: "support@blackglasses.vn",
   openHours: "08:30 - 21:30 (Thứ 2 - Chủ nhật)",
+  shippingFee: 30000,
+  freeShippingThreshold: 500000,
+  deliveryNote: "Giao hàng toàn quốc từ 2 - 4 ngày làm việc",
+  enableCod: true,
 };
 
 export default function StoreSettings() {
-  const [settings, setSettings] = useState<StoreInfoSettings>(defaultStoreInfo);
+  const [settings, setSettings] = useState<StoreSettingsData>(defaultSettings);
 
   return (
     <div className="container-fluid py-4">
@@ -79,6 +88,72 @@ export default function StoreSettings() {
                 value={settings.address}
                 onChange={(e) => setSettings((s) => ({ ...s, address: e.target.value }))}
               />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Chính sách giao hàng */}
+      <div className="card shadow-sm border-0 mb-4">
+        <div className="card-header bg-white py-3">
+          <h6 className="fw-bold mb-0">Chính sách giao hàng</h6>
+        </div>
+        <div className="card-body">
+          <div className="row g-3">
+            <div className="col-12 col-md-6">
+              <label className="form-label fw-semibold">Phí vận chuyển mặc định (VND)</label>
+              <input
+                type="number"
+                min={0}
+                className="form-control"
+                value={settings.shippingFee}
+                onChange={(e) =>
+                  setSettings((s) => ({ ...s, shippingFee: Number(e.target.value) || 0 }))
+                }
+              />
+              <small className="text-muted">Hiện tại: {formatPrice(settings.shippingFee)}</small>
+            </div>
+            <div className="col-12 col-md-6">
+              <label className="form-label fw-semibold">Miễn phí ship cho đơn từ (VND)</label>
+              <input
+                type="number"
+                min={0}
+                className="form-control"
+                value={settings.freeShippingThreshold}
+                onChange={(e) =>
+                  setSettings((s) => ({
+                    ...s,
+                    freeShippingThreshold: Number(e.target.value) || 0,
+                  }))
+                }
+              />
+              <small className="text-muted">
+                Áp dụng từ: {formatPrice(settings.freeShippingThreshold)}
+              </small>
+            </div>
+            <div className="col-12 col-md-8">
+              <label className="form-label fw-semibold">Ghi chú thời gian giao hàng</label>
+              <input
+                type="text"
+                className="form-control"
+                value={settings.deliveryNote}
+                onChange={(e) => setSettings((s) => ({ ...s, deliveryNote: e.target.value }))}
+              />
+            </div>
+            <div className="col-12 col-md-4 d-flex align-items-end">
+              <div className="form-check form-switch mb-2">
+                <input
+                  className="form-check-input"
+                  type="checkbox"
+                  role="switch"
+                  id="enableCod"
+                  checked={settings.enableCod}
+                  onChange={(e) => setSettings((s) => ({ ...s, enableCod: e.target.checked }))}
+                />
+                <label className="form-check-label fw-semibold" htmlFor="enableCod">
+                  Cho phép thanh toán khi nhận hàng (COD)
+                </label>
+              </div>
             </div>
           </div>
         </div>
