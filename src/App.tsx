@@ -12,12 +12,13 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminPlaceholder from "./pages/admin/AdminPlaceholder";
 import ProductManagement from "./pages/admin/ProductManagement";
 import { useCart } from "./context/CartContext";
 import ProductDetail from "./pages/ProductDetail";
 import CustomerManagement from "./pages/admin/CustomerManagement";
 import OrderManagement from "./pages/admin/OrderManagement";
+import BannerManagement from "./pages/admin/BannerManagement";
+import StoreSettings from "./pages/admin/StoreSettings";
 import CouponManagement from "./pages/admin/CouponManagement";
 import CategoryManagement from "./pages/admin/CategoryManagement";
 import ProductList from "./pages/ProductList";
@@ -103,29 +104,13 @@ export default function App() {
 
                     <Route path="coupons" element={<CouponManagement />} />
 
-                    <Route
-                        path="banners"
-                        element={
-                            <AdminPlaceholder
-                                title="Quản lý Banner Slider"
-                                desc="Thêm, sửa ảnh banner quảng cáo hiển thị ở đầu trang chủ khách hàng."
-                            />
-                        }
-                    />
+                    <Route path="banners" element={<BannerManagement />} />
 
                     <Route path="categories" element={<CategoryManagement />} />
 
                     <Route path="customers" element={<CustomerManagement />} />
 
-                    <Route
-                        path="settings"
-                        element={
-                            <AdminPlaceholder
-                                title="Cài đặt Cửa hàng"
-                                desc="Cấu hình thông tin liên hệ, hotline và chính sách giao hàng miễn phí."
-                            />
-                        }
-                    />
+                    <Route path="settings" element={<StoreSettings />} />
                 </Route>
             </Routes>
         </div>

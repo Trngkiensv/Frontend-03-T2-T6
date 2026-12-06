@@ -1,7 +1,30 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { products as initialProducts } from "../../data/products";
+import {
+  createProduct,
+  deleteProduct,
+  getProducts,
+  updateProduct,
+} from "../../services/productService";
 import type { Product } from "../../types/product";
 import { formatPrice } from "../../utils/format";
+
+const PRODUCTS_STORAGE_KEY = "blackglasses-admin-products";
+
+function readCachedProducts(): Product[] | null {
+  try {
+    const raw = localStorage.getItem(PRODUCTS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Product[];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedProducts(list: Product[]) {
+  localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(list));
+}
 
 type FilterType = "all" | "featured" | "bestSeller" | "new";
 
@@ -24,7 +47,9 @@ const emptyForm: ProductForm = {
 };
 
 export default function ProductManagement() {
-  const [productList, setProductList] = useState<Product[]>(initialProducts);
+  const [productList, setProductList] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
   const [searchValue, setSearchValue] = useState("");
   const [filter, setFilter] = useState<FilterType>("all");
 
@@ -37,6 +62,34 @@ export default function ProductManagement() {
   // Phân trang
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 5;
+
+  const loadProductList = async (forceApi = false) => {
+    setIsLoading(true);
+    setErrorMessage("");
+    if (!forceApi) {
+      const cached = readCachedProducts();
+      if (cached) {
+        setProductList(cached);
+        setIsLoading(false);
+        return;
+      }
+    }
+    try {
+      const apiProducts = await getProducts();
+      setProductList(apiProducts);
+      saveCachedProducts(apiProducts);
+    } catch {
+      const fallback = readCachedProducts() ?? initialProducts;
+      setProductList(fallback);
+      setErrorMessage("Không thể tải sản phẩm từ Fake API, đang hiển thị dữ liệu dự phòng.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadProductList();
+  }, []);
 
   const filtered = productList.filter((p) => {
     const matchSearch = p.name.toLowerCase().includes(searchValue.toLowerCase());
@@ -70,32 +123,64 @@ export default function ProductManagement() {
     setShowModal(true);
   }
 
-  function handleDelete(id: number) {
-    setProductList((prev) => prev.filter((p) => p.id !== id));
+  async function handleDelete(id: number) {
+    try {
+      await deleteProduct(id);
+    } catch {
+      // Server mock trên Vercel có thể không hỗ trợ DELETE, vẫn cập nhật local
+    }
+    setProductList((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      saveCachedProducts(next);
+      return next;
+    });
     setDeleteId(null);
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!form.name.trim() || !form.price) return;
     if (editingProduct) {
-      setProductList((prev) =>
-        prev.map((p) =>
-          p.id === editingProduct.id
-            ? { ...p, ...form, price: Number(form.price) }
-            : p
-        )
-      );
-    } else {
-      const newProduct: Product = {
-        id: Date.now(),
-        name: form.name,
+      const payload = {
+        name: form.name.trim(),
         price: Number(form.price),
-        image: form.image || `https://placehold.co/600x400?text=${encodeURIComponent(form.name)}`,
+        image: form.image.trim() || editingProduct.image,
         isFeatured: form.isFeatured,
         isBestSeller: form.isBestSeller,
         isNew: form.isNew,
       };
-      setProductList((prev) => [newProduct, ...prev]);
+      try {
+        await updateProduct(editingProduct.id, payload);
+      } catch {
+        // Giữ cập nhật local khi server mock chỉ đọc
+      }
+      setProductList((prev) => {
+        const next = prev.map((p) =>
+          p.id === editingProduct.id ? { ...p, ...payload } : p
+        );
+        saveCachedProducts(next);
+        return next;
+      });
+    } else {
+      const draftProduct: Product = {
+        id: Date.now(),
+        name: form.name.trim(),
+        price: Number(form.price),
+        image: form.image.trim() || `https://placehold.co/600x400?text=${encodeURIComponent(form.name.trim())}`,
+        isFeatured: form.isFeatured,
+        isBestSeller: form.isBestSeller,
+        isNew: form.isNew,
+      };
+      let created = draftProduct;
+      try {
+        created = await createProduct(draftProduct);
+      } catch {
+        // Giữ dữ liệu thêm mới trong localStorage nếu mock server từ chối POST
+      }
+      setProductList((prev) => {
+        const next = [created, ...prev];
+        saveCachedProducts(next);
+        return next;
+      });
     }
     setShowModal(false);
   }
@@ -107,10 +192,26 @@ export default function ProductManagement() {
           <h4 className="fw-bold mb-0">Quản lý Sản phẩm</h4>
           <small className="text-muted">Tổng: {productList.length} sản phẩm</small>
         </div>
-        <button className="btn btn-dark" onClick={openAddModal}>
-          + Thêm sản phẩm
-        </button>
+        <div className="d-flex gap-2">
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            onClick={() => void loadProductList(true)}
+            disabled={isLoading}
+          >
+            {isLoading ? "Đang tải..." : "Tải lại API"}
+          </button>
+          <button className="btn btn-dark" onClick={openAddModal}>
+            + Thêm sản phẩm
+          </button>
+        </div>
       </div>
+
+      {errorMessage && (
+        <div className="alert alert-warning py-2 px-3 mb-3 small" role="alert">
+          {errorMessage}
+        </div>
+      )}
 
       {/* Thanh tìm kiếm + bộ lọc */}
       <div className="row g-2 mb-3">
@@ -120,7 +221,10 @@ export default function ProductManagement() {
             className="form-control"
             placeholder="Tìm theo tên sản phẩm..."
             value={searchValue}
-            onChange={(e) => setSearchValue(e.target.value)}
+            onChange={(e) => {
+              setSearchValue(e.target.value);
+              setCurrentPage(1);
+            }}
           />
         </div>
         <div className="col-12 col-md-6">
@@ -134,7 +238,10 @@ export default function ProductManagement() {
               <button
                 key={opt.value}
                 className={`btn btn-sm ${filter === opt.value ? "btn-dark" : "btn-outline-secondary"}`}
-                onClick={() => setFilter(opt.value as FilterType)}
+                onClick={() => {
+                  setFilter(opt.value as FilterType);
+                  setCurrentPage(1);
+                }}
               >
                 {opt.label}
               </button>
@@ -161,14 +268,22 @@ export default function ProductManagement() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.length === 0 && (
+                {isLoading && (
+                  <tr>
+                    <td colSpan={8} className="text-center text-muted py-4">
+                      Đang tải danh sách sản phẩm từ API...
+                    </td>
+                  </tr>
+                )}
+                {!isLoading && filtered.length === 0 && (
                   <tr>
                     <td colSpan={8} className="text-center text-muted py-4">
                       Không tìm thấy sản phẩm nào.
                     </td>
                   </tr>
                 )}
-                {paginated.map((product, index) => (
+                {!isLoading &&
+                  paginated.map((product, index) => (
                   <tr key={product.id}>
                     <td className="text-muted">{(currentPage - 1) * PAGE_SIZE + index + 1}</td>
                     <td>
