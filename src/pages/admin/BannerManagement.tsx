@@ -30,6 +30,7 @@ export default function BannerManagement() {
   const [showModal, setShowModal] = useState(false);
   const [editingBanner, setEditingBanner] = useState<AdminBanner | null>(null);
   const [form, setForm] = useState<BannerForm>(emptyForm);
+  const [deleteBanner, setDeleteBanner] = useState<AdminBanner | null>(null);
 
   function openAddModal() {
     setEditingBanner(null);
@@ -81,6 +82,22 @@ export default function BannerManagement() {
     setBannerList((prev) =>
       prev.map((b) => (b.id === id ? { ...b, isActive: !b.isActive } : b))
     );
+  }
+
+  function moveBanner(index: number, direction: -1 | 1) {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= bannerList.length) return;
+    setBannerList((prev) => {
+      const next = [...prev];
+      const [item] = next.splice(index, 1);
+      next.splice(targetIndex, 0, item);
+      return next;
+    });
+  }
+
+  function handleDeleteBanner(id: number) {
+    setBannerList((prev) => prev.filter((b) => b.id !== id));
+    setDeleteBanner(null);
   }
 
   return (
@@ -139,7 +156,25 @@ export default function BannerManagement() {
                       Hiển thị
                     </label>
                   </div>
-                  <div className="d-flex gap-2">
+                  <div className="d-flex gap-1">
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary"
+                      disabled={index === 0}
+                      onClick={() => moveBanner(index, -1)}
+                      title="Di chuyển lên"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary"
+                      disabled={index === bannerList.length - 1}
+                      onClick={() => moveBanner(index, 1)}
+                      title="Di chuyển xuống"
+                    >
+                      ↓
+                    </button>
                     <button
                       type="button"
                       className="btn btn-sm btn-outline-primary"
@@ -147,7 +182,11 @@ export default function BannerManagement() {
                     >
                       Sửa
                     </button>
-                    <button type="button" className="btn btn-sm btn-outline-danger" disabled>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-danger"
+                      onClick={() => setDeleteBanner(banner)}
+                    >
                       Xóa
                     </button>
                   </div>
@@ -226,6 +265,43 @@ export default function BannerManagement() {
                 </button>
                 <button type="button" className="btn btn-dark" onClick={handleSaveBanner}>
                   {editingBanner ? "Lưu thay đổi" : "Thêm banner"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal xác nhận xóa banner */}
+      {deleteBanner && (
+        <div
+          className="modal show d-block"
+          style={{ background: "rgba(0,0,0,0.4)" }}
+        >
+          <div className="modal-dialog modal-dialog-centered modal-sm">
+            <div className="modal-content">
+              <div className="modal-header border-0 pb-0">
+                <h6 className="modal-title fw-bold text-danger">Xác nhận xóa</h6>
+              </div>
+              <div className="modal-body pt-1">
+                <p className="mb-0">
+                  Bạn chắc chắn muốn xóa banner <strong>"{deleteBanner.title}"</strong>?
+                </p>
+              </div>
+              <div className="modal-footer border-0 pt-0">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setDeleteBanner(null)}
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={() => handleDeleteBanner(deleteBanner.id)}
+                >
+                  Xóa
                 </button>
               </div>
             </div>
