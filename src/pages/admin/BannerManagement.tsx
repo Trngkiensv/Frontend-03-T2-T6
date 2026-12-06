@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { banners as initialBanners } from "../../data/banners";
+import { getBanners } from "../../services/bannerService";
 import type { Banner } from "../../types/banner";
 
 export interface AdminBanner extends Banner {
@@ -7,11 +8,15 @@ export interface AdminBanner extends Banner {
   isActive: boolean;
 }
 
-const seedBanners: AdminBanner[] = initialBanners.map((b, idx) => ({
-  ...b,
-  link: idx === 0 ? "/products" : "/products?featured=true",
-  isActive: true,
-}));
+function toAdminBanners(list: Banner[]): AdminBanner[] {
+  return list.map((b, idx) => ({
+    ...b,
+    link: idx === 0 ? "/products" : "/products?featured=true",
+    isActive: true,
+  }));
+}
+
+const seedBanners: AdminBanner[] = toAdminBanners(initialBanners);
 
 type BannerForm = {
   title: string;
@@ -26,11 +31,31 @@ const emptyForm: BannerForm = {
 };
 
 export default function BannerManagement() {
-  const [bannerList, setBannerList] = useState<AdminBanner[]>(seedBanners);
+  const [bannerList, setBannerList] = useState<AdminBanner[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingBanner, setEditingBanner] = useState<AdminBanner | null>(null);
   const [form, setForm] = useState<BannerForm>(emptyForm);
   const [deleteBanner, setDeleteBanner] = useState<AdminBanner | null>(null);
+
+  const loadBannerList = async () => {
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      const apiBanners = await getBanners();
+      setBannerList(toAdminBanners(apiBanners));
+    } catch {
+      setBannerList(seedBanners);
+      setErrorMessage("Không thể tải banner từ Fake API, đang hiển thị dữ liệu dự phòng.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadBannerList();
+  }, []);
 
   function openAddModal() {
     setEditingBanner(null);
@@ -107,10 +132,32 @@ export default function BannerManagement() {
           <h4 className="fw-bold mb-0">Quản lý Banner Slider</h4>
           <small className="text-muted">Tổng: {bannerList.length} banner</small>
         </div>
-        <button type="button" className="btn btn-dark" onClick={openAddModal}>
-          + Thêm banner
-        </button>
+        <div className="d-flex gap-2">
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            onClick={() => void loadBannerList()}
+            disabled={isLoading}
+          >
+            {isLoading ? "Đang tải..." : "Tải lại API"}
+          </button>
+          <button type="button" className="btn btn-dark" onClick={openAddModal}>
+            + Thêm banner
+          </button>
+        </div>
       </div>
+
+      {errorMessage && (
+        <div className="alert alert-warning py-2 px-3 mb-3 small" role="alert">
+          {errorMessage}
+        </div>
+      )}
+
+      {isLoading && (
+        <div className="text-center text-muted py-5">
+          Đang tải danh sách banner từ API...
+        </div>
+      )}
 
       <div className="row g-3">
         {bannerList.map((banner, index) => (
