@@ -19,6 +19,7 @@ import ProductDetail from "./pages/ProductDetail";
 import CustomerManagement from "./pages/admin/CustomerManagement";
 import OrderManagement from "./pages/admin/OrderManagement";
 import BannerManagement from "./pages/admin/BannerManagement";
+import StoreSettings from "./pages/admin/StoreSettings";
 import CouponManagement from "./pages/admin/CouponManagement";
 import CategoryManagement from "./pages/admin/CategoryManagement";
 import ProductList from "./pages/ProductList";
@@ -110,15 +111,7 @@ export default function App() {
 
                     <Route path="customers" element={<CustomerManagement />} />
 
-                    <Route
-                        path="settings"
-                        element={
-                            <AdminPlaceholder
-                                title="Cài đặt Cửa hàng"
-                                desc="Cấu hình thông tin liên hệ, hotline và chính sách giao hàng miễn phí."
-                            />
-                        }
-                    />
+                    <Route path="settings" element={<StoreSettings />} />
                 </Route>
             </Routes>
         </div>
