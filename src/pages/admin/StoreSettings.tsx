@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { formatPrice } from "../../utils/format";
 
 export interface StoreSettingsData {
@@ -33,17 +33,64 @@ const defaultSettings: StoreSettingsData = {
   zaloPhone: "0000000000",
 };
 
+const STORAGE_KEY = "blackglasses_store_settings";
+
+function loadInitialSettings(): StoreSettingsData {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultSettings;
+    return { ...defaultSettings, ...JSON.parse(raw) };
+  } catch {
+    return defaultSettings;
+  }
+}
+
 export default function StoreSettings() {
-  const [settings, setSettings] = useState<StoreSettingsData>(defaultSettings);
+  const [settings, setSettings] = useState<StoreSettingsData>(loadInitialSettings);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  function handleSave(e: FormEvent) {
+    e.preventDefault();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    setStatusMessage("Đã lưu cài đặt cửa hàng thành công!");
+    setTimeout(() => setStatusMessage(null), 3000);
+  }
+
+  function handleReset() {
+    localStorage.removeItem(STORAGE_KEY);
+    setSettings(defaultSettings);
+    setStatusMessage("Đã khôi phục cài đặt mặc định.");
+    setTimeout(() => setStatusMessage(null), 3000);
+  }
 
   return (
-    <div className="container-fluid py-4">
-      <div className="d-flex justify-content-between align-items-center mb-4">
+    <form className="container-fluid py-4" onSubmit={handleSave}>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
           <h4 className="fw-bold mb-0">Cài đặt Cửa hàng</h4>
           <small className="text-muted">Quản lý thông tin chung và cấu hình vận hành shop</small>
         </div>
+        <div className="d-flex gap-2">
+          <button type="button" className="btn btn-outline-secondary" onClick={handleReset}>
+            Khôi phục mặc định
+          </button>
+          <button type="submit" className="btn btn-dark">
+            Lưu cài đặt
+          </button>
+        </div>
       </div>
+
+      {statusMessage && (
+        <div className="alert alert-success d-flex justify-content-between align-items-center py-2 mb-4">
+          <span>✓ {statusMessage}</span>
+          <button
+            type="button"
+            className="btn-close btn-sm"
+            onClick={() => setStatusMessage(null)}
+            aria-label="Đóng"
+          />
+        </div>
+      )}
 
       {/* Thông tin cửa hàng */}
       <div className="card shadow-sm border-0 mb-4">
@@ -217,6 +264,15 @@ export default function StoreSettings() {
           </div>
         </div>
       </div>
-    </div>
+
+      <div className="d-flex justify-content-end gap-2">
+        <button type="button" className="btn btn-outline-secondary" onClick={handleReset}>
+          Khôi phục mặc định
+        </button>
+        <button type="submit" className="btn btn-dark">
+          Lưu cài đặt
+        </button>
+      </div>
+    </form>
   );
 }

@@ -12,7 +12,6 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminPlaceholder from "./pages/admin/AdminPlaceholder";
 import ProductManagement from "./pages/admin/ProductManagement";
 import { useCart } from "./context/CartContext";
 import ProductDetail from "./pages/ProductDetail";
