@@ -12,7 +12,7 @@ import type { Order, OrderStatus } from "../types/order";
 
 const USERS_STORAGE_KEY = "blackglasses-users";
 const CURRENT_USER_STORAGE_KEY = "blackglasses-current-user";
-const ORDERS_STORAGE_KEY = "blackglasses-orders";
+// const ORDERS_STORAGE_KEY = "blackglasses-orders";
 
 
 
@@ -20,7 +20,7 @@ const MOCK_API_BASE_URL =
   "https://api.mockfly.dev/mocks/f12fd106-edd2-422b-993d-7a4859484434";
 
 const LOGIN_API_URL = `${MOCK_API_BASE_URL}/login`;
-const REGISTER_API_URL = `${MOCK_API_BASE_URL}/register`;
+// const REGISTER_API_URL = `${MOCK_API_BASE_URL}/register`;
 
 const USERS_API_URL = `${MOCK_API_BASE_URL}/users`;
 const ORDERS_API_URL = `${MOCK_API_BASE_URL}/orders`;
