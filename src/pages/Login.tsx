@@ -12,8 +12,8 @@ export default function Login() {
   const [errorMessage, setErrorMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const redirectPath =
-    (location.state as { from?: string } | null)?.from ?? "/account";
+  // const redirectPath =
+  //   (location.state as { from?: string } | null)?.from ?? "/account";
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();

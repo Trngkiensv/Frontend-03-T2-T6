@@ -16,8 +16,8 @@ export default function Home() {
     }
     const {
         data: bannerData,
-        error: bannerError,
-        loading: bannerLoading,
+        // error: bannerError,
+        // loading: bannerLoading,
     } = useAPI<BannerResponse>(
         "https://json-server-gamma-gold.vercel.app/banners",
     );
