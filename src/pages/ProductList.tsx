@@ -25,7 +25,8 @@ export default function ProductList() {
     if (slug) {
         apiUrl = `https://json-server-gamma-gold.vercel.app/categories/${encodeURIComponent(slug)}`;
     }
-
+    const [currentPage, setCurrentPage] = useState(1);
+    const pageSize = 16;
     const { data, error, loading } = useAPI<ProductResponse>(apiUrl);
     let products;
     if (Array.isArray(data)) {
@@ -55,6 +56,12 @@ export default function ProductList() {
         return true;
     }
     const displayedProducts = products.filter(matchesProduct);
+    const totalPages = Math.ceil(displayedProducts.length / pageSize);
+    const startIndex = (currentPage - 1) * pageSize;
+    const pageProducts = displayedProducts.slice(
+        startIndex,
+        startIndex + pageSize,
+    );
     if (loading) {
         return (
             <main className="container py-4" role="status">
@@ -180,12 +187,34 @@ export default function ProductList() {
             )}
 
             <div className="row g-4">
-                {displayedProducts.map((product) => (
+                {pageProducts.map((product) => (
                     <div className="col-12 col-sm-6 col-lg-3" key={product.id}>
                         <ProductCard product={product} />
                     </div>
                 ))}
             </div>
+            {totalPages > 1 && (
+                <nav className="mt-4">
+                    <ul className="pagination justify-content-center flex-wrap">
+                        {Array.from({ length: totalPages }).map((_, index) => (
+                            <li
+                                key={index + 1}
+                                className={`page-item ${
+                                    currentPage === index + 1 ? "active" : ""
+                                }`}
+                            >
+                                <button
+                                    type="button"
+                                    className="page-link"
+                                    onClick={() => setCurrentPage(index + 1)}
+                                >
+                                    {index + 1}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+            )}
         </main>
     );
 }
