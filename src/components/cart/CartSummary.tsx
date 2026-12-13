@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
+import { isCouponExpired } from "../../services/couponService";
 import { formatPrice } from "../../utils/format";
 
 const FREE_SHIPPING_THRESHOLD = 1000000;
@@ -14,6 +15,7 @@ export default function CartSummary() {
     discountAmount,
     finalTotal,
     appliedCoupon,
+    availableCoupons,
     applyCoupon,
     removeCoupon,
   } = useCart();
@@ -86,7 +88,7 @@ export default function CartSummary() {
               </button>
             </dt>
             <dd>
-              {appliedCoupon.code === "FREESHIP"
+              {appliedCoupon.type === "freeship" || appliedCoupon.code === "FREESHIP"
                 ? "Freeship"
                 : `-${formatPrice(discountAmount)}`}
             </dd>
@@ -126,7 +128,21 @@ export default function CartSummary() {
       )}
 
       <p className="cart-summary__hint">
-        Gợi ý: <code>DISCOUNT10</code> (-10%), <code>FREESHIP</code>, <code>BLACKGLASSES</code> (-50k)
+        Gợi ý:{" "}
+        {availableCoupons
+          .filter((c) => c.isActive && !isCouponExpired(c.expiresAt))
+          .slice(0, 3)
+          .map((c, idx, arr) => (
+            <span key={c.id}>
+              <code>{c.code}</code> (
+              {c.type === "percent"
+                ? `-${c.value}%`
+                : c.type === "freeship"
+                  ? "Freeship"
+                  : `-${formatPrice(c.value)}`}
+              ){idx < arr.length - 1 ? ", " : ""}
+            </span>
+          ))}
       </p>
 
       <button
