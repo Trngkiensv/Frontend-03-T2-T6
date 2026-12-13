@@ -3,10 +3,16 @@ import { formatPrice } from "../../utils/format";
 
 import {
   getOrders,
+  updateOrderDetails,
   updateOrderStatus,
 } from "../../services/mockApi";
 
-import type { Order, OrderStatus } from "../../types/order";
+import type {
+  Order,
+  OrderStatus,
+  PaymentStatus,
+  ReturnStatus,
+} from "../../types/order";
 
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
@@ -107,6 +113,28 @@ useEffect(() => {
     );
   }
 };
+
+  const handleOrderDetailChange = async (
+    orderId: string,
+    changes: { paymentStatus?: PaymentStatus; returnStatus?: ReturnStatus }
+  ) => {
+    try {
+      setErrorMessage("");
+      const updatedOrder = await updateOrderDetails(orderId, changes);
+      setOrders((currentOrders) =>
+        currentOrders.map((order) =>
+          order.id === updatedOrder.id ? updatedOrder : order
+        )
+      );
+      setSelectedOrder(updatedOrder);
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Không thể cập nhật thông tin đơn hàng"
+      );
+    }
+  };
 
   const getTotalQuantity = (order: Order) =>
     order.items.reduce(
@@ -359,6 +387,52 @@ useEffect(() => {
                     {STATUS_LABELS[selectedOrder.status]}
                   </span>
                 </p>
+                <div className="mt-3">
+                  <label
+                    htmlFor="order-payment-status"
+                    className="form-label fw-semibold"
+                  >
+                    Trạng thái thanh toán
+                  </label>
+                  <select
+                    id="order-payment-status"
+                    className="form-select form-select-sm"
+                    value={selectedOrder.paymentStatus ?? "pending"}
+                    onChange={(event) =>
+                      void handleOrderDetailChange(selectedOrder.id, {
+                        paymentStatus: event.target.value as PaymentStatus,
+                      })
+                    }
+                  >
+                    <option value="pending">Chưa thanh toán</option>
+                    <option value="paid">Đã thanh toán</option>
+                    <option value="refunded">Đã hoàn tiền</option>
+                  </select>
+                </div>
+                <div className="mt-3">
+                  <label
+                    htmlFor="order-return-status"
+                    className="form-label fw-semibold"
+                  >
+                    Yêu cầu trả hàng / hoàn tiền
+                  </label>
+                  <select
+                    id="order-return-status"
+                    className="form-select form-select-sm"
+                    value={selectedOrder.returnStatus ?? "none"}
+                    onChange={(event) =>
+                      void handleOrderDetailChange(selectedOrder.id, {
+                        returnStatus: event.target.value as ReturnStatus,
+                      })
+                    }
+                  >
+                    <option value="none">Không có yêu cầu</option>
+                    <option value="requested">Đang chờ xử lý</option>
+                    <option value="approved">Chấp nhận yêu cầu</option>
+                    <option value="rejected">Từ chối yêu cầu</option>
+                    <option value="returned">Đã trả hàng</option>
+                  </select>
+                </div>
               </div>
             </div>
 

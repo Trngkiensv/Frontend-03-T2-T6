@@ -1,15 +1,28 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { products } from "../data/products";
 import { useCart } from "../context/CartContext";
+import { useAuth } from "../context/AuthContext";
+import {
+  getFavoriteProductIds,
+  toggleFavoriteProduct,
+} from "../utils/favoriteStorage";
 import { formatPrice } from "../utils/format";
 
 export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { user } = useAuth();
   const [quantity, setQuantity] = useState(1);
+  const [isFavorite, setIsFavorite] = useState(false);
   const product = products.find((item) => item.id === Number(id));
+
+  useEffect(() => {
+    setIsFavorite(
+      Boolean(user && product && getFavoriteProductIds(user.id).includes(product.id))
+    );
+  }, [product, user]);
 
   if (!product) {
     return (
@@ -74,6 +87,20 @@ export default function ProductDetail() {
             </button>
           </div>
           <div className="d-flex flex-wrap gap-3 mt-4">
+            <button
+              type="button"
+              className="btn btn-outline-danger px-4"
+              onClick={() => {
+                if (!user) {
+                  navigate("/login", { state: { from: `/products/${product.id}` } });
+                  return;
+                }
+                const ids = toggleFavoriteProduct(user.id, product);
+                setIsFavorite(ids.includes(product.id));
+              }}
+            >
+              {isFavorite ? "♥ Đã yêu thích" : "♡ Yêu thích"}
+            </button>
             <button
               type="button"
               className="btn btn-outline-dark px-4"

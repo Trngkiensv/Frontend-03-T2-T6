@@ -15,6 +15,7 @@ import {
   login as loginApi,
   logout as logoutApi,
   register as registerApi,
+  loginWithGoogle as loginWithGoogleApi,
   updateUser,
 } from "../services/mockApi";
 
@@ -23,10 +24,16 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<User>;
+  loginWithGoogle: (profile: {
+    id: string;
+    email: string;
+    fullName: string;
+  }) => Promise<User>;
   register: (data: RegisterData) => Promise<User>;
   logout: () => void;
   updateProfile: (
-    changes: Pick<User, "fullName" | "phone" | "address">
+    changes: Pick<User, "fullName" | "phone" | "address"> &
+      Partial<Pick<User, "addresses">>
   ) => Promise<User>;
 }
 
@@ -47,6 +54,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return authenticatedUser;
   };
 
+  const loginWithGoogle = async (profile: {
+    id: string;
+    email: string;
+    fullName: string;
+  }) => {
+    const authenticatedUser = await loginWithGoogleApi(profile);
+    setUser(authenticatedUser);
+    return authenticatedUser;
+  };
+
   const register = async (data: RegisterData) => {
     const registeredUser = await registerApi(data);
     setUser(registeredUser);
@@ -59,7 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const updateProfile = async (
-    changes: Pick<User, "fullName" | "phone" | "address">
+    changes: Pick<User, "fullName" | "phone" | "address"> &
+      Partial<Pick<User, "addresses">>
   ) => {
     if (!user) {
       throw new Error("Bạn chưa đăng nhập");
@@ -77,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: Boolean(user),
         isLoading,
         login,
+        loginWithGoogle,
         register,
         logout,
         updateProfile,
