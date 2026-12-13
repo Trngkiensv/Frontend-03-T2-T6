@@ -1,84 +1,92 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  defaultStoreSettings,
+  getStoreSettings,
+  resetStoreSettings,
+  saveStoreSettings,
+  type StoreSettingsData,
+} from "../../services/settingsService";
 import { formatPrice } from "../../utils/format";
 
-export interface StoreSettingsData {
-  storeName: string;
-  address: string;
-  hotline: string;
-  email: string;
-  openHours: string;
-  shippingFee: number;
-  freeShippingThreshold: number;
-  deliveryNote: string;
-  enableCod: boolean;
-  facebookUrl: string;
-  instagramUrl: string;
-  tiktokUrl: string;
-  zaloPhone: string;
-}
-
-const defaultSettings: StoreSettingsData = {
-  storeName: "BLACKGLASSES",
-  address: "123 Đường Demo, Phường Mẫu, TP. HCM",
-  hotline: "0000 000 000",
-  email: "support@blackglasses.vn",
-  openHours: "08:30 - 21:30 (Thứ 2 - Chủ nhật)",
-  shippingFee: 30000,
-  freeShippingThreshold: 500000,
-  deliveryNote: "Giao hàng toàn quốc từ 2 - 4 ngày làm việc",
-  enableCod: true,
-  facebookUrl: "https://facebook.com/blackglasses",
-  instagramUrl: "https://instagram.com/blackglasses",
-  tiktokUrl: "https://tiktok.com/@blackglasses",
-  zaloPhone: "0000000000",
-};
-
-const STORAGE_KEY = "blackglasses_store_settings";
-
-function loadInitialSettings(): StoreSettingsData {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultSettings;
-    return { ...defaultSettings, ...JSON.parse(raw) };
-  } catch {
-    return defaultSettings;
-  }
-}
-
 export default function StoreSettings() {
-  const [settings, setSettings] = useState<StoreSettingsData>(loadInitialSettings);
+  const [settings, setSettings] = useState<StoreSettingsData>(defaultStoreSettings);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [apiNotice, setApiNotice] = useState("");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  function handleSave(e: FormEvent) {
+  const loadSettings = async (forceApi = false) => {
+    setIsLoading(true);
+    setApiNotice("");
+    const result = await getStoreSettings(forceApi);
+    setSettings(result.settings);
+    if (result.fromFallback) {
+      setApiNotice(
+        "Đang đồng bộ cấu hình cửa hàng với dữ liệu mặc định & localStorage (dùng chung cho Footer và Giỏ hàng)."
+      );
+    }
+    setIsLoading(false);
+  };
+
+  useEffect(() => {
+    void loadSettings();
+  }, []);
+
+  async function handleSave(e: FormEvent) {
     e.preventDefault();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-    setStatusMessage("Đã lưu cài đặt cửa hàng thành công!");
+    setIsSaving(true);
+    await saveStoreSettings(settings);
+    setIsSaving(false);
+    setStatusMessage("Đã lưu và đồng bộ cài đặt cửa hàng thành công!");
     setTimeout(() => setStatusMessage(null), 3000);
   }
 
-  function handleReset() {
-    localStorage.removeItem(STORAGE_KEY);
-    setSettings(defaultSettings);
+  async function handleReset() {
+    setIsSaving(true);
+    const defaults = await resetStoreSettings();
+    setSettings(defaults);
+    setIsSaving(false);
     setStatusMessage("Đã khôi phục cài đặt mặc định.");
     setTimeout(() => setStatusMessage(null), 3000);
   }
 
   return (
-    <form className="container-fluid py-4" onSubmit={handleSave}>
+    <form className="container-fluid py-4" onSubmit={(e) => void handleSave(e)}>
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
           <h4 className="fw-bold mb-0">Cài đặt Cửa hàng</h4>
-          <small className="text-muted">Quản lý thông tin chung và cấu hình vận hành shop</small>
+          <small className="text-muted">
+            Quản lý thông tin chung và cấu hình vận hành shop (đồng bộ Footer & Giỏ hàng)
+          </small>
         </div>
         <div className="d-flex gap-2">
-          <button type="button" className="btn btn-outline-secondary" onClick={handleReset}>
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            onClick={() => void loadSettings(true)}
+            disabled={isLoading || isSaving}
+          >
+            {isLoading ? "Đang tải..." : "Tải lại API"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            onClick={() => void handleReset()}
+            disabled={isLoading || isSaving}
+          >
             Khôi phục mặc định
           </button>
-          <button type="submit" className="btn btn-dark">
-            Lưu cài đặt
+          <button type="submit" className="btn btn-dark" disabled={isLoading || isSaving}>
+            {isSaving ? "Đang lưu..." : "Lưu cài đặt"}
           </button>
         </div>
       </div>
+
+      {apiNotice && (
+        <div className="alert alert-warning py-2 px-3 mb-3 small" role="alert">
+          {apiNotice}
+        </div>
+      )}
 
       {statusMessage && (
         <div className="alert alert-success d-flex justify-content-between align-items-center py-2 mb-4">
@@ -266,11 +274,16 @@ export default function StoreSettings() {
       </div>
 
       <div className="d-flex justify-content-end gap-2">
-        <button type="button" className="btn btn-outline-secondary" onClick={handleReset}>
+        <button
+          type="button"
+          className="btn btn-outline-secondary"
+          onClick={() => void handleReset()}
+          disabled={isLoading || isSaving}
+        >
           Khôi phục mặc định
         </button>
-        <button type="submit" className="btn btn-dark">
-          Lưu cài đặt
+        <button type="submit" className="btn btn-dark" disabled={isLoading || isSaving}>
+          {isSaving ? "Đang lưu..." : "Lưu cài đặt"}
         </button>
       </div>
     </form>

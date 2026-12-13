@@ -8,4 +8,5 @@ export interface AppliedCoupon {
   code: string;
   label: string;
   discount: number;
+  type?: "percent" | "fixed" | "freeship";
 }
