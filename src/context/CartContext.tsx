@@ -9,17 +9,22 @@ import {
   isCouponExpired,
   type Coupon,
 } from "../services/couponService";
+import {
+  SETTINGS_UPDATED_EVENT,
+  getCachedStoreSettings,
+  getStoreSettings,
+  type StoreSettingsData,
+} from "../services/settingsService";
 import { formatPrice } from "../utils/format";
 
 const STORAGE_KEY = "blackglasses-cart";
-const FREE_SHIPPING_THRESHOLD = 1000000;
-const BASE_SHIPPING_FEE = 30000;
 
 interface CartContextValue {
   items: CartItem[];
   totalQuantity: number;
   subtotal: number;
   shippingFee: number;
+  freeShippingThreshold: number;
   discountAmount: number;
   finalTotal: number;
   appliedCoupon: AppliedCoupon | null;
@@ -50,6 +55,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(loadCart);
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
   const [availableCoupons, setAvailableCoupons] = useState<Coupon[]>(getCachedCoupons);
+  const [storeSettings, setStoreSettings] = useState<StoreSettingsData>(getCachedStoreSettings);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -57,11 +63,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     void getCoupons().then((res) => {
       if (active) setAvailableCoupons(res.coupons);
     });
+    void getStoreSettings().then((res) => {
+      if (active) setStoreSettings(res.settings);
+    });
     const syncCoupons = () => setAvailableCoupons(getCachedCoupons());
+    const syncSettings = () => setStoreSettings(getCachedStoreSettings());
     window.addEventListener(COUPONS_UPDATED_EVENT, syncCoupons);
+    window.addEventListener(SETTINGS_UPDATED_EVENT, syncSettings);
     return () => {
       active = false;
       window.removeEventListener(COUPONS_UPDATED_EVENT, syncCoupons);
+      window.removeEventListener(SETTINGS_UPDATED_EVENT, syncSettings);
     };
   }, []);
 
@@ -122,7 +134,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     0
   );
 
-  const rawShipping = subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0 ? 0 : BASE_SHIPPING_FEE;
+  const freeShippingThreshold = storeSettings.freeShippingThreshold;
+  const baseShippingFee = storeSettings.shippingFee;
+  const rawShipping =
+    subtotal >= freeShippingThreshold || subtotal === 0 ? 0 : baseShippingFee;
   const matchedCoupon = appliedCoupon
     ? availableCoupons.find((c) => c.code === appliedCoupon.code)
     : undefined;
@@ -228,6 +243,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         totalQuantity,
         subtotal,
         shippingFee,
+        freeShippingThreshold,
         discountAmount,
         finalTotal,
         appliedCoupon,

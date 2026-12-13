@@ -4,14 +4,13 @@ import { useCart } from "../../context/CartContext";
 import { isCouponExpired } from "../../services/couponService";
 import { formatPrice } from "../../utils/format";
 
-const FREE_SHIPPING_THRESHOLD = 1000000;
-
 export default function CartSummary() {
   const navigate = useNavigate();
   const {
     subtotal,
     totalQuantity,
     shippingFee,
+    freeShippingThreshold,
     discountAmount,
     finalTotal,
     appliedCoupon,
@@ -26,8 +25,11 @@ export default function CartSummary() {
     text: string;
   } | null>(null);
 
-  const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
-  const progress = Math.min((subtotal / FREE_SHIPPING_THRESHOLD) * 100, 100);
+  const remaining = Math.max(0, freeShippingThreshold - subtotal);
+  const progress =
+    freeShippingThreshold <= 0
+      ? 100
+      : Math.min((subtotal / freeShippingThreshold) * 100, 100);
 
   const handleApplyCoupon = (e: React.FormEvent) => {
     e.preventDefault();
