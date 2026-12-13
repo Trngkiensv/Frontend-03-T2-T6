@@ -6,13 +6,13 @@ import type {
   UserRole,
 } from "../types/user";
 import type { Order, OrderStatus } from "../types/order";
-// import { initialOrders } from "../data/initialOrders";
+import { initialOrders } from "../data/initialOrders";
 
 
 
 const USERS_STORAGE_KEY = "blackglasses-users";
 const CURRENT_USER_STORAGE_KEY = "blackglasses-current-user";
-// const ORDERS_STORAGE_KEY = "blackglasses-orders";
+const ORDERS_STORAGE_KEY = "blackglasses-orders";
 
 
 
@@ -457,32 +457,79 @@ export async function deleteUser(userId: string): Promise<void> {
   }
 }
 
+function readStoredOrders(): Order[] | null {
+  try {
+    const raw = localStorage.getItem(ORDERS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Order[];
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredOrders(orders: Order[]): void {
+  localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
+}
+
 export async function getOrders(): Promise<Order[]> {
-  const response = await fetch(ORDERS_API_URL);
+  const storedOrders = readStoredOrders();
 
-  if (!response.ok) {
-    throw new Error("Không thể tải danh sách đơn hàng");
+  try {
+    const response = await fetch(ORDERS_API_URL);
+
+    if (!response.ok) {
+      throw new Error("Không thể tải danh sách đơn hàng");
+    }
+
+    const payload: unknown = await response.json();
+
+    if (!Array.isArray(payload)) {
+      throw new Error("API orders phải trả về một mảng");
+    }
+
+    const apiOrders = payload as Order[];
+
+    if (!storedOrders || storedOrders.length === 0) {
+      saveStoredOrders(apiOrders);
+      return apiOrders;
+    }
+
+    // Giữ lại các đơn mới tạo ở local và trạng thái đã cập nhật ở local
+    const storedMap = new Map(storedOrders.map((o) => [o.id, o]));
+    const mergedApiOrders = apiOrders.map((o) => storedMap.get(o.id) ?? o);
+    const apiIds = new Set(apiOrders.map((o) => o.id));
+    const localOnlyOrders = storedOrders.filter((o) => !apiIds.has(o.id));
+    const merged = [...localOnlyOrders, ...mergedApiOrders];
+
+    saveStoredOrders(merged);
+    return merged;
+  } catch (error) {
+    if (storedOrders) {
+      return storedOrders;
+    }
+    if (initialOrders.length > 0) {
+      saveStoredOrders(initialOrders);
+      return initialOrders;
+    }
+    throw error;
   }
-
-  const payload: unknown = await response.json();
-
-  if (!Array.isArray(payload)) {
-    throw new Error("API orders phải trả về một mảng");
-  }
-
-  return payload as Order[];
 }
 
 export async function createOrder(newOrder: Order): Promise<Order> {
-  const response = await fetch(ORDERS_API_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(newOrder),
-  });
-
-  if (!response.ok) {
-    throw new Error("Không thể tạo đơn hàng");
+  try {
+    await fetch(ORDERS_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newOrder),
+    });
+  } catch {
+    // Mockfly chỉ hỗ trợ GET /orders, vẫn lưu đơn vào localStorage để đồng bộ Admin
   }
+
+  const currentOrders = readStoredOrders() ?? initialOrders;
+  const nextOrders = [newOrder, ...currentOrders.filter((o) => o.id !== newOrder.id)];
+  saveStoredOrders(nextOrders);
 
   return newOrder;
 }
@@ -498,18 +545,22 @@ export async function updateOrderStatus(
     throw new Error("Không tìm thấy đơn hàng");
   }
 
-  const response = await fetch(
-    `${ORDERS_API_URL}/${encodeURIComponent(orderId)}`,
-    {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error("Không thể cập nhật trạng thái đơn hàng");
+  try {
+    await fetch(
+      `${ORDERS_API_URL}/${encodeURIComponent(orderId)}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      }
+    );
+  } catch {
+    // Mockfly có thể không hỗ trợ PATCH, vẫn cập nhật trạng thái trong localStorage
   }
 
-  return { ...targetOrder, status };
+  const updatedOrder: Order = { ...targetOrder, status };
+  const nextOrders = orders.map((o) => (o.id === orderId ? updatedOrder : o));
+  saveStoredOrders(nextOrders);
+
+  return updatedOrder;
 }
