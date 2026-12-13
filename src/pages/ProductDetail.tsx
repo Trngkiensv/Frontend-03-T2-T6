@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { products } from "../data/products";
+import useAPI from "../hooks/useAPI";
+import type { ProductDetailData } from "../types/product";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -8,8 +9,10 @@ import {
   toggleFavoriteProduct,
 } from "../utils/favoriteStorage";
 import { formatPrice } from "../utils/format";
-
+import ProductReviews from "../components/ProductReviews";
+import TryOnGlasses from "../components/TryOnGlasses";
 export default function ProductDetail() {
+
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
@@ -32,36 +35,8 @@ export default function ProductDetail() {
           Về trang chủ
         </Link>
       </main>
+
     );
-  }
-  return (
-    <main className="container py-4">
-      <nav className="mb-4">
-        <Link to="/" className="text-decoration-none">
-          Trang chủ
-        </Link>
-        <span className="mx-2">/</span>
-        <span aria-current="page">{product.name}</span>
-      </nav>
-      <div className="row g-4">
-        <div className="col-12 col-md-6">
-          <img
-            src={product.image}
-            alt={product.name}
-            className="img-fluid w-100 rounded bg-light p-3"
-          />
-        </div>
-        <div className="col-12 col-md-6">
-          <h1 className="h3 text-body mt-0 mb-3">
-            {product.name}
-          </h1>
-          <p className="text-body-secondary mb-3">
-            Mã sản phẩm: {product.id}
-          </p>
-          <p className="fs-4 fw-bold text-danger mb-4">
-            {formatPrice(product.price)}
-          </p>
-          <p className="fw-semibold mb-2">Số lượng</p>
 
           <div
             className="d-flex align-items-center gap-3"
@@ -124,3 +99,4 @@ export default function ProductDetail() {
     </main>
   );
 }
+

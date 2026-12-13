@@ -1,20 +1,24 @@
+
 import { useCallback, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+
 import { useAuth } from "../context/AuthContext";
 import GoogleLoginButton from "../components/GoogleLoginButton";
 
 export default function Login() {
   const navigate = useNavigate();
+
   const location = useLocation();
   const { login, loginWithGoogle } = useAuth();
+
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const redirectPath =
-    (location.state as { from?: string } | null)?.from ?? "/account";
+  // const redirectPath =
+  //   (location.state as { from?: string } | null)?.from ?? "/account";
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();

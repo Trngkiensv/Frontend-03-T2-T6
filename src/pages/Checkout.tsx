@@ -298,7 +298,9 @@ export default function Checkout() {
               <div className="d-flex justify-content-between mb-2 small text-success">
                 <span>Mã giảm giá ({appliedCoupon.code}):</span>
                 <span>
-                  {appliedCoupon.code === "FREESHIP" ? "Freeship" : `-${formatPrice(discountAmount)}`}
+                  {appliedCoupon.type === "freeship" || appliedCoupon.code === "FREESHIP"
+                    ? "Freeship"
+                    : `-${formatPrice(discountAmount)}`}
                 </span>
               </div>
             )}

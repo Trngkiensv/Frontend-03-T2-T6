@@ -14,40 +14,109 @@ import ForgotPassword from "./pages/ForgotPassword";
 import CustomerOrders from "./pages/CustomerOrders";
 import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminPlaceholder from "./pages/admin/AdminPlaceholder";
+import ProductManagement from "./pages/admin/ProductManagement";
 import { useCart } from "./context/CartContext";
 import ProductDetail from "./pages/ProductDetail";
 import CustomerManagement from "./pages/admin/CustomerManagement";
 import OrderManagement from "./pages/admin/OrderManagement";
-
+import BannerManagement from "./pages/admin/BannerManagement";
+import StoreSettings from "./pages/admin/StoreSettings";
+import CouponManagement from "./pages/admin/CouponManagement";
+import CategoryManagement from "./pages/admin/CategoryManagement";
+import ProductList from "./pages/ProductList";
 
 export default function App() {
-  const { toastMessage, hideToast } = useCart();
+    const { toastMessage, hideToast } = useCart();
 
-  return (
-    <div className="d-flex flex-column min-vh-100 position-relative">
-      <ScrollToTop />
+    return (
+        <div className="d-flex flex-column min-vh-100 position-relative">
+            <ScrollToTop />
 
-      {toastMessage && (
-        <div
-          className="position-fixed top-0 end-0 p-3"
-          style={{ zIndex: 9999, marginTop: "1rem" }}
-        >
-          <div className="toast show align-items-center text-bg-dark border-0 shadow-lg px-2 py-1 rounded-3">
-            <div className="d-flex align-items-center">
-              <div className="toast-body d-flex align-items-center gap-2">
-                <span className="text-warning">✓</span>
-                <span>{toastMessage}</span>
-              </div>
-              <button
-                type="button"
-                className="btn-close btn-close-white me-2 m-auto"
-                onClick={hideToast}
-                aria-label="Đóng"
-              />
-            </div>
-          </div>
+            {toastMessage && (
+                <div
+                    className="position-fixed top-0 end-0 p-3"
+                    style={{ zIndex: 9999, marginTop: "1rem" }}
+                >
+                    <div className="toast show align-items-center text-bg-dark border-0 shadow-lg px-2 py-1 rounded-3">
+                        <div className="d-flex align-items-center">
+                            <div className="toast-body d-flex align-items-center gap-2">
+                                <span className="text-warning">✓</span>
+                                <span>{toastMessage}</span>
+                            </div>
+                            <button
+                                type="button"
+                                className="btn-close btn-close-white me-2 m-auto"
+                                onClick={hideToast}
+                                aria-label="Đóng"
+                            />
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <Routes>
+                <Route
+                    element={
+                        <div className="d-flex flex-column min-vh-100">
+                            <div className="sticky-top bg-white shadow-sm">
+                                <Header />
+                                <CategoryNav />
+                            </div>
+
+                            <div className="flex-grow-1">
+                                <Outlet />
+                            </div>
+
+                            <Footer />
+                        </div>
+                    }
+                >
+                    <Route path="/" element={<Home />} />
+                    <Route path="/products/:id" element={<ProductDetail />} />
+                    <Route path="/categories/:slug" element={<ProductList />} />
+                    <Route path="/cart" element={<Cart />} />
+                    <Route path="/checkout" element={<Checkout />} />
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/register" element={<Register />} />
+                    <Route path="/products" element={<ProductList />} />
+                    <Route path="/products/:id" element={<ProductDetail />} />
+                    <Route
+                        path="/account"
+                        element={
+                            <ProtectedRoute>
+                                <Account />
+                            </ProtectedRoute>
+                        }
+                    />
+                </Route>
+
+                <Route
+                    path="/admin"
+                    element={
+                        <ProtectedRoute adminOnly>
+                            <AdminLayout />
+                        </ProtectedRoute>
+                    }
+                >
+                    <Route index element={<AdminDashboard />} />
+
+                    <Route path="products" element={<ProductManagement />} />
+
+                    <Route path="orders" element={<OrderManagement />} />
+
+                    <Route path="coupons" element={<CouponManagement />} />
+
+                    <Route path="banners" element={<BannerManagement />} />
+
+                    <Route path="categories" element={<CategoryManagement />} />
+
+                    <Route path="customers" element={<CustomerManagement />} />
+
+                    <Route path="settings" element={<StoreSettings />} />
+                </Route>
+            </Routes>
         </div>
+
       )}
 
       <Routes>
@@ -167,3 +236,4 @@ export default function App() {
     </div>
   );
 }
+
