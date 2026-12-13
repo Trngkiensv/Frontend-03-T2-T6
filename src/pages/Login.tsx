@@ -1,12 +1,16 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-// import { useLocation} from "react-router-dom"
+
+import { useCallback, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+
 import { useAuth } from "../context/AuthContext";
+import GoogleLoginButton from "../components/GoogleLoginButton";
 
 export default function Login() {
   const navigate = useNavigate();
-  // const location = useLocation();
-  const { login } = useAuth();
+
+  const location = useLocation();
+  const { login, loginWithGoogle } = useAuth();
+
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -24,8 +28,7 @@ export default function Login() {
     try {
       await login({ email, password });
       
-      // Đăng nhập thành công thì chuyển về trang chủ
-      navigate("/", { replace: true });
+      navigate(redirectPath, { replace: true });
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -36,6 +39,14 @@ export default function Login() {
       setIsSubmitting(false);
     }
   };
+
+  const handleGoogleLogin = useCallback(
+    async (profile: { id: string; email: string; fullName: string }) => {
+      await loginWithGoogle(profile);
+      navigate(redirectPath, { replace: true });
+    },
+    [loginWithGoogle, navigate, redirectPath]
+  );
 
   return (
     <main className="container py-5">
@@ -88,9 +99,15 @@ export default function Login() {
               </button>
             </form>
 
+            <div className="text-center my-3">hoặc</div>
+            <GoogleLoginButton onLogin={handleGoogleLogin} />
+
             <p className="text-center text-muted mt-4 mb-0">
               Chưa có tài khoản?{" "}
               <Link to="/register">Đăng ký ngay</Link>
+            </p>
+            <p className="text-center mt-2 mb-0">
+              <Link to="/forgot-password">Quên mật khẩu?</Link>
             </p>
 
             <small className="text-muted text-center mt-3">

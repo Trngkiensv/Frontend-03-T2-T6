@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { formatPrice } from "../utils/format";
 import { createOrder } from "../services/mockApi";
 import type { Order } from "../types/order";
+import { useAuth } from "../context/AuthContext";
 
 export default function Checkout() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const {
     items,
     subtotal,
@@ -17,14 +19,22 @@ export default function Checkout() {
     clearCart,
   } = useCart();
 
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
+  const [fullName, setFullName] = useState(user?.fullName ?? "");
+  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [address, setAddress] = useState(user?.address ?? "");
   const [note, setNote] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "banking">("cod");
 
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [createdOrderId, setCreatedOrderId] = useState("");
+
+  useEffect(() => {
+    if (user) {
+      setFullName((value) => value || user.fullName);
+      setPhone((value) => value || user.phone);
+      setAddress((value) => value || user.address);
+    }
+  }, [user]);
 
   if (items.length === 0 && !orderSuccess) {
     return (
@@ -55,6 +65,7 @@ export default function Checkout() {
     const orderId = `BG-${Math.floor(100000 + Math.random() * 900000)}`;
     const newOrder: Order = {
       id: orderId,
+      userId: user?.id,
       fullName: fullName.trim(),
       phone: phone.trim(),
       address: address.trim(),
@@ -66,6 +77,8 @@ export default function Checkout() {
       discountAmount,
       finalTotal,
       status: "pending",
+      paymentStatus: "pending",
+      returnStatus: "none",
       createdAt: new Date().toISOString(),
     };
     await createOrder(newOrder);
@@ -180,6 +193,21 @@ export default function Checkout() {
                 onChange={(e) => setAddress(e.target.value)}
                 required
               />
+              {user?.addresses && user.addresses.length > 0 && (
+                <select
+                  className="form-select mt-2"
+                  aria-label="Chọn địa chỉ đã lưu"
+                  value={user.addresses.includes(address) ? address : ""}
+                  onChange={(event) => setAddress(event.target.value)}
+                >
+                  <option value="">Hoặc chọn địa chỉ đã lưu</option>
+                  {user.addresses.map((savedAddress) => (
+                    <option key={savedAddress} value={savedAddress}>
+                      {savedAddress}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             <div className="mb-4">

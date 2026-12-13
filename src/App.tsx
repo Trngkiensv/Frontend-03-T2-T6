@@ -10,6 +10,8 @@ import Checkout from "./pages/Checkout";
 import Account from "./pages/Account";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import CustomerOrders from "./pages/CustomerOrders";
 import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import ProductManagement from "./pages/admin/ProductManagement";
@@ -114,5 +116,124 @@ export default function App() {
                 </Route>
             </Routes>
         </div>
-    );
+
+      )}
+
+      <Routes>
+        <Route
+          element={
+            <div className="d-flex flex-column min-vh-100">
+              <div className="sticky-top bg-white shadow-sm">
+                <Header />
+                <CategoryNav />
+              </div>
+
+              <div className="flex-grow-1">
+                <Outlet />
+              </div>
+
+              <Footer />
+            </div>
+          }
+        >
+          <Route path="/" element={<Home />} />
+          <Route path="/products/:id" element={<ProductDetail />} />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+
+          <Route
+            path="/account"
+            element={
+              <ProtectedRoute>
+                <Account />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/account/orders"
+            element={
+              <ProtectedRoute>
+                <CustomerOrders />
+              </ProtectedRoute>
+            }
+          />
+        </Route>
+
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<AdminDashboard />} />
+
+          <Route
+            path="products"
+            element={
+              <AdminPlaceholder
+                title="Quản lý Sản phẩm"
+                desc="Danh sách kính mắt, lọc, tìm kiếm, thêm mới, sửa đổi và xóa sản phẩm."
+              />
+            }
+          />
+
+          <Route
+  path="orders"
+  element={<OrderManagement />}
+/>
+
+          <Route
+            path="coupons"
+            element={
+              <AdminPlaceholder
+                title="Quản lý Mã giảm giá"
+                desc="Tạo mã khuyến mãi, thiết lập tỷ lệ giảm giá, hạn dùng và bật/tắt voucher."
+              />
+            }
+          />
+
+          <Route
+            path="banners"
+            element={
+              <AdminPlaceholder
+                title="Quản lý Banner Slider"
+                desc="Thêm, sửa ảnh banner quảng cáo hiển thị ở đầu trang chủ khách hàng."
+              />
+            }
+          />
+
+          <Route
+            path="categories"
+            element={
+              <AdminPlaceholder
+                title="Quản lý Danh mục kính"
+                desc="Phân loại các dòng kính mắt: kính râm, kính cận, kính thể thao..."
+              />
+            }
+          />
+
+          <Route
+  path="customers"
+  element={<CustomerManagement />}
+/>
+
+          <Route
+            path="settings"
+            element={
+              <AdminPlaceholder
+                title="Cài đặt Cửa hàng"
+                desc="Cấu hình thông tin liên hệ, hotline và chính sách giao hàng miễn phí."
+              />
+            }
+          />
+        </Route>
+      </Routes>
+    </div>
+  );
 }
+
