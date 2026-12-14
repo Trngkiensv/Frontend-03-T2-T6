@@ -6,6 +6,8 @@ export interface User {
   email: string;
   phone: string;
   address: string;
+  addresses?: string[];
+  authProvider?: "password" | "google";
   role: UserRole;
   createdAt: string;
 }
@@ -24,5 +26,5 @@ export interface RegisterData {
 }
 
 export interface UserRecord extends User {
-  password: string;
+  password?: string;
 }

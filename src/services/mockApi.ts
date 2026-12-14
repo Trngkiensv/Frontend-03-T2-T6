@@ -6,25 +6,23 @@ import type {
   UserRole,
 } from "../types/user";
 import type { Order, OrderStatus } from "../types/order";
-import { initialOrders } from "../data/initialOrders";
-
-
+import {
+  addOrder,
+  loadOrders,
+  saveOrders,
+  updateOrderDetails as saveOrderDetails,
+  updateOrderStatus as saveOrderStatus,
+  updateOrderReturnStatus,
+} from "../utils/orderStorage";
 
 const USERS_STORAGE_KEY = "blackglasses-users";
 const CURRENT_USER_STORAGE_KEY = "blackglasses-current-user";
-const ORDERS_STORAGE_KEY = "blackglasses-orders";
-
-
 
 const MOCK_API_BASE_URL =
   "https://api.mockfly.dev/mocks/f12fd106-edd2-422b-993d-7a4859484434";
 
-const LOGIN_API_URL = `${MOCK_API_BASE_URL}/login`;
-// const REGISTER_API_URL = `${MOCK_API_BASE_URL}/register`;
-
 const USERS_API_URL = `${MOCK_API_BASE_URL}/users`;
 const ORDERS_API_URL = `${MOCK_API_BASE_URL}/orders`;
-
 interface MockLoginRecord {
   id?: string | number;
   email: string;
@@ -59,6 +57,7 @@ function createDemoUsers(): UserRecord[] {
       phone: "0900000000",
       address: "",
       role: "Admin",
+      authProvider: "password",
       createdAt: new Date().toISOString(),
     },
     {
@@ -69,6 +68,7 @@ function createDemoUsers(): UserRecord[] {
       phone: "0912345678",
       address: "Hà Nội",
       role: "User",
+      authProvider: "password",
       createdAt: new Date().toISOString(),
     },
   ];
@@ -82,6 +82,9 @@ function normalizeUser(user: UserRecord): UserRecord {
   return {
     ...user,
     role: normalizeRole(user.role),
+    addresses:
+      user.addresses?.length ? user.addresses : user.address ? [user.address] : [],
+    authProvider: user.authProvider ?? "password",
   };
 }
 
@@ -149,13 +152,32 @@ export async function login(
     throw new Error("Vui lòng nhập email và mật khẩu");
   }
 
-  const response = await fetch(LOGIN_API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ email, password }),
-  });
+  const localUsers = loadUsers();
+  const localUser = localUsers.find(
+    (user) => user.email.trim().toLowerCase() === email
+  );
+  if (localUser) {
+    if (localUser.password !== password) {
+      throw new Error("Email hoặc mật khẩu không chính xác");
+    }
+    const safeUser = removePassword(localUser);
+    localStorage.setItem(
+      CURRENT_USER_STORAGE_KEY,
+      JSON.stringify(safeUser)
+    );
+    return safeUser;
+  }
+
+  const response = await fetch(
+    "https://api.mockfly.dev/mocks/f12fd106-edd2-422b-993d-7a4859484434/login",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email, password }),
+    }
+  );
 
   if (!response.ok) {
     throw new Error("Không thể kết nối đến API đăng nhập");
@@ -170,11 +192,6 @@ export async function login(
       record.email.trim().toLowerCase() === email
   );
 
-  const localUsers = loadUsers();
-  const localUser = localUsers.find(
-    (user) => user.email.trim().toLowerCase() === email
-  );
-
   let user: User;
 
   if (remoteUser) {
@@ -183,26 +200,27 @@ export async function login(
     }
 
     user = {
-      id: String(remoteUser.id ?? localUser?.id ?? `mock-${email}`),
+      id: String(remoteUser.id ?? `mock-${email}`),
       fullName:
-        remoteUser.fullName ??
-        localUser?.fullName ??
-        email.split("@")[0],
+        remoteUser.fullName ?? email.split("@")[0],
       email: remoteUser.email,
-      phone: remoteUser.phone ?? localUser?.phone ?? "",
-      address: remoteUser.address ?? localUser?.address ?? "",
-      role: normalizeRole(remoteUser.role ?? localUser?.role),
-      createdAt:
-        remoteUser.createdAt ??
-        localUser?.createdAt ??
-        new Date().toISOString(),
+      phone: remoteUser.phone ?? "",
+      address: remoteUser.address ?? "",
+      addresses: remoteUser.address ? [remoteUser.address] : [],
+      authProvider: "password",
+      role: normalizeRole(remoteUser.role),
+      createdAt: remoteUser.createdAt ?? new Date().toISOString(),
     };
-  } else if (localUser?.password === password) {
-    user = removePassword(localUser);
   } else {
     throw new Error("Email hoặc mật khẩu không chính xác");
   }
 
+  const remoteRecord: UserRecord = {
+    ...user,
+    password,
+    authProvider: "password",
+  };
+  saveUsers([...localUsers, remoteRecord]);
   localStorage.setItem(
     CURRENT_USER_STORAGE_KEY,
     JSON.stringify(user)
@@ -243,6 +261,8 @@ export async function register(data: RegisterData): Promise<User> {
     password,
     phone,
     address,
+    addresses: address ? [address] : [],
+    authProvider: "password",
     role: "User",
     createdAt: new Date().toISOString(),
   };
@@ -272,6 +292,9 @@ export function getCurrentUser(): User | null {
     const normalizedUser: User = {
       ...user,
       role: normalizeRole(user.role),
+      addresses:
+        user.addresses?.length ? user.addresses : user.address ? [user.address] : [],
+      authProvider: user.authProvider ?? "password",
     };
 
     localStorage.setItem(
@@ -341,47 +364,36 @@ export async function getUsers(): Promise<User[]> {
 
 export async function updateUser(
   userId: string,
-  changes: Pick<User, "fullName" | "phone" | "address">
+  changes: Pick<User, "fullName" | "phone" | "address"> &
+    Partial<Pick<User, "addresses">>
 ): Promise<User> {
-  const users = await getUsers();
-  const targetUser = users.find((user) => user.id === userId);
-
-  if (!targetUser) {
+  const users = loadUsers();
+  const targetIndex = users.findIndex((user) => user.id === userId);
+  if (targetIndex === -1) {
     throw new Error("Không tìm thấy người dùng");
   }
-
-  const response = await fetch(
-    `${USERS_API_URL}/${encodeURIComponent(userId)}`,
-    {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        fullName: changes.fullName.trim(),
-        phone: changes.phone.trim(),
-        address: changes.address.trim(),
-      }),
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error("Không thể cập nhật thông tin người dùng");
-  }
-
-  const updatedUser: User = {
+  const targetUser = users[targetIndex];
+  const updatedUser: UserRecord = {
     ...targetUser,
     fullName: changes.fullName.trim(),
     phone: changes.phone.trim(),
     address: changes.address.trim(),
+    addresses:
+      changes.addresses?.map((address) => address.trim()).filter(Boolean) ??
+      targetUser.addresses,
   };
+  users[targetIndex] = updatedUser;
+  saveUsers(users);
 
+  const safeUser = removePassword(updatedUser);
   if (getCurrentUser()?.id === userId) {
     localStorage.setItem(
       CURRENT_USER_STORAGE_KEY,
-      JSON.stringify(updatedUser)
+      JSON.stringify(safeUser)
     );
   }
 
-  return updatedUser;
+  return safeUser;
 }
 
 export async function updateUserRole(
@@ -457,23 +469,16 @@ export async function deleteUser(userId: string): Promise<void> {
   }
 }
 
-function readStoredOrders(): Order[] | null {
-  try {
-    const raw = localStorage.getItem(ORDERS_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Order[];
-    return Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveStoredOrders(orders: Order[]): void {
-  localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
+function normalizeOrder(order: Order): Order {
+  return {
+    ...order,
+    paymentStatus: order.paymentStatus ?? "pending",
+    returnStatus: order.returnStatus ?? "none",
+  };
 }
 
 export async function getOrders(): Promise<Order[]> {
-  const storedOrders = readStoredOrders();
+  const storedOrders = loadOrders();
 
   try {
     const response = await fetch(ORDERS_API_URL);
@@ -488,10 +493,10 @@ export async function getOrders(): Promise<Order[]> {
       throw new Error("API orders phải trả về một mảng");
     }
 
-    const apiOrders = payload as Order[];
+    const apiOrders = (payload as Order[]).map(normalizeOrder);
 
-    if (!storedOrders || storedOrders.length === 0) {
-      saveStoredOrders(apiOrders);
+    if (storedOrders.length === 0) {
+      saveOrders(apiOrders);
       return apiOrders;
     }
 
@@ -502,17 +507,10 @@ export async function getOrders(): Promise<Order[]> {
     const localOnlyOrders = storedOrders.filter((o) => !apiIds.has(o.id));
     const merged = [...localOnlyOrders, ...mergedApiOrders];
 
-    saveStoredOrders(merged);
+    saveOrders(merged);
     return merged;
-  } catch (error) {
-    if (storedOrders) {
-      return storedOrders;
-    }
-    if (initialOrders.length > 0) {
-      saveStoredOrders(initialOrders);
-      return initialOrders;
-    }
-    throw error;
+  } catch {
+    return storedOrders;
   }
 }
 
@@ -524,13 +522,10 @@ export async function createOrder(newOrder: Order): Promise<Order> {
       body: JSON.stringify(newOrder),
     });
   } catch {
-    // Mockfly chỉ hỗ trợ GET /orders, vẫn lưu đơn vào localStorage để đồng bộ Admin
+    // Mockfly chỉ hỗ trợ GET /orders, vẫn lưu đơn qua orderStorage để đồng bộ Admin & Customer
   }
 
-  const currentOrders = readStoredOrders() ?? initialOrders;
-  const nextOrders = [newOrder, ...currentOrders.filter((o) => o.id !== newOrder.id)];
-  saveStoredOrders(nextOrders);
-
+  addOrder(newOrder);
   return newOrder;
 }
 
@@ -538,13 +533,6 @@ export async function updateOrderStatus(
   orderId: string,
   status: OrderStatus
 ): Promise<Order> {
-  const orders = await getOrders();
-  const targetOrder = orders.find((order) => order.id === orderId);
-
-  if (!targetOrder) {
-    throw new Error("Không tìm thấy đơn hàng");
-  }
-
   try {
     await fetch(
       `${ORDERS_API_URL}/${encodeURIComponent(orderId)}`,
@@ -555,12 +543,131 @@ export async function updateOrderStatus(
       }
     );
   } catch {
-    // Mockfly có thể không hỗ trợ PATCH, vẫn cập nhật trạng thái trong localStorage
+    // Mockfly có thể không hỗ trợ PATCH, vẫn cập nhật trạng thái trong orderStorage
   }
 
-  const updatedOrder: Order = { ...targetOrder, status };
-  const nextOrders = orders.map((o) => (o.id === orderId ? updatedOrder : o));
-  saveStoredOrders(nextOrders);
+  return saveOrderStatus(orderId, status);
+}
 
-  return updatedOrder;
+export async function updateOrderDetails(
+  orderId: string,
+  changes: {
+    paymentStatus?: Order["paymentStatus"];
+    returnStatus?: Order["returnStatus"];
+  }
+): Promise<Order> {
+  return saveOrderDetails(orderId, changes);
+}
+
+export async function cancelCustomerOrder(
+  orderId: string,
+  userId: string
+): Promise<Order> {
+  const order = loadOrders().find((item) => item.id === orderId);
+  if (!order) {
+    throw new Error("Không tìm thấy đơn hàng");
+  }
+  if (order.userId !== userId) {
+    throw new Error("Bạn không có quyền cập nhật đơn hàng này");
+  }
+  if (order.status !== "pending") {
+    throw new Error("Chỉ có thể hủy đơn hàng đang chờ xác nhận");
+  }
+  return saveOrderStatus(orderId, "cancelled");
+}
+
+export async function requestOrderReturn(
+  orderId: string,
+  userId: string
+): Promise<Order> {
+  const order = loadOrders().find((item) => item.id === orderId);
+  if (!order) {
+    throw new Error("Không tìm thấy đơn hàng");
+  }
+  if (order.userId !== userId) {
+    throw new Error("Bạn không có quyền cập nhật đơn hàng này");
+  }
+  if (order.status !== "completed") {
+    throw new Error("Chỉ có thể yêu cầu trả hàng khi đơn đã hoàn thành");
+  }
+  if (order.returnStatus === "requested" || order.returnStatus === "approved") {
+    throw new Error("Yêu cầu trả hàng đã được gửi");
+  }
+  return updateOrderReturnStatus(orderId, "requested");
+}
+
+export async function changePassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
+  if (newPassword.length < 6) {
+    throw new Error("Mật khẩu mới phải có ít nhất 6 ký tự");
+  }
+  const users = loadUsers();
+  const targetIndex = users.findIndex((user) => user.id === userId);
+  if (targetIndex === -1) {
+    throw new Error("Không tìm thấy người dùng");
+  }
+  if (users[targetIndex].password && users[targetIndex].password !== currentPassword) {
+    throw new Error("Mật khẩu hiện tại không chính xác");
+  }
+  users[targetIndex] = {
+    ...users[targetIndex],
+    password: newPassword,
+    authProvider: "password",
+  };
+  saveUsers(users);
+}
+
+export async function resetPassword(
+  email: string,
+  newPassword: string
+): Promise<void> {
+  if (newPassword.length < 6) {
+    throw new Error("Mật khẩu mới phải có ít nhất 6 ký tự");
+  }
+  const users = loadUsers();
+  const targetIndex = users.findIndex(
+    (user) => user.email.toLowerCase() === email.trim().toLowerCase()
+  );
+  if (targetIndex === -1) {
+    throw new Error("Không tìm thấy tài khoản với email này");
+  }
+  users[targetIndex] = { ...users[targetIndex], password: newPassword };
+  saveUsers(users);
+}
+
+export async function loginWithGoogle(profile: {
+  id: string;
+  email: string;
+  fullName: string;
+}): Promise<User> {
+  const users = loadUsers();
+  let user = users.find(
+    (item) => item.email.toLowerCase() === profile.email.toLowerCase()
+  );
+
+  if (user?.role === "Admin") {
+    throw new Error("Không hỗ trợ đăng nhập Google cho tài khoản quản trị");
+  }
+  if (!user) {
+    user = {
+      id: `google-${profile.id}`,
+      fullName: profile.fullName,
+      email: profile.email.toLowerCase(),
+      phone: "",
+      address: "",
+      addresses: [],
+      authProvider: "google",
+      role: "User",
+      createdAt: new Date().toISOString(),
+    };
+    users.push(user);
+    saveUsers(users);
+  }
+
+  const safeUser = removePassword(user);
+  localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(safeUser));
+  return safeUser;
 }
