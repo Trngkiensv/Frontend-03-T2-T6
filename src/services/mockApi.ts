@@ -6,28 +6,23 @@ import type {
   UserRole,
 } from "../types/user";
 import type { Order, OrderStatus } from "../types/order";
-
 import {
   addOrder,
   loadOrders,
+  saveOrders,
   updateOrderDetails as saveOrderDetails,
   updateOrderStatus as saveOrderStatus,
   updateOrderReturnStatus,
 } from "../utils/orderStorage";
 
-
-
-
 const USERS_STORAGE_KEY = "blackglasses-users";
 const CURRENT_USER_STORAGE_KEY = "blackglasses-current-user";
-
-
-
 
 const MOCK_API_BASE_URL =
   "https://api.mockfly.dev/mocks/f12fd106-edd2-422b-993d-7a4859484434";
 
 const USERS_API_URL = `${MOCK_API_BASE_URL}/users`;
+const ORDERS_API_URL = `${MOCK_API_BASE_URL}/orders`;
 interface MockLoginRecord {
   id?: string | number;
   email: string;
@@ -474,11 +469,62 @@ export async function deleteUser(userId: string): Promise<void> {
   }
 }
 
+function normalizeOrder(order: Order): Order {
+  return {
+    ...order,
+    paymentStatus: order.paymentStatus ?? "pending",
+    returnStatus: order.returnStatus ?? "none",
+  };
+}
+
 export async function getOrders(): Promise<Order[]> {
-  return loadOrders();
+  const storedOrders = loadOrders();
+
+  try {
+    const response = await fetch(ORDERS_API_URL);
+
+    if (!response.ok) {
+      throw new Error("Không thể tải danh sách đơn hàng");
+    }
+
+    const payload: unknown = await response.json();
+
+    if (!Array.isArray(payload)) {
+      throw new Error("API orders phải trả về một mảng");
+    }
+
+    const apiOrders = (payload as Order[]).map(normalizeOrder);
+
+    if (storedOrders.length === 0) {
+      saveOrders(apiOrders);
+      return apiOrders;
+    }
+
+    // Giữ lại các đơn mới tạo ở local và trạng thái đã cập nhật ở local
+    const storedMap = new Map(storedOrders.map((o) => [o.id, o]));
+    const mergedApiOrders = apiOrders.map((o) => storedMap.get(o.id) ?? o);
+    const apiIds = new Set(apiOrders.map((o) => o.id));
+    const localOnlyOrders = storedOrders.filter((o) => !apiIds.has(o.id));
+    const merged = [...localOnlyOrders, ...mergedApiOrders];
+
+    saveOrders(merged);
+    return merged;
+  } catch {
+    return storedOrders;
+  }
 }
 
 export async function createOrder(newOrder: Order): Promise<Order> {
+  try {
+    await fetch(ORDERS_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newOrder),
+    });
+  } catch {
+    // Mockfly chỉ hỗ trợ GET /orders, vẫn lưu đơn qua orderStorage để đồng bộ Admin & Customer
+  }
+
   addOrder(newOrder);
   return newOrder;
 }
@@ -487,6 +533,19 @@ export async function updateOrderStatus(
   orderId: string,
   status: OrderStatus
 ): Promise<Order> {
+  try {
+    await fetch(
+      `${ORDERS_API_URL}/${encodeURIComponent(orderId)}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      }
+    );
+  } catch {
+    // Mockfly có thể không hỗ trợ PATCH, vẫn cập nhật trạng thái trong orderStorage
+  }
+
   return saveOrderStatus(orderId, status);
 }
 

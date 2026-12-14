@@ -27,6 +27,8 @@ export default function Checkout() {
 
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [createdOrderId, setCreatedOrderId] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     if (user) {
@@ -54,11 +56,13 @@ export default function Checkout() {
   }
 
   const handleSubmitOrder = async (
-  e: React.FormEvent
-) => {
+    e: React.FormEvent
+  ) => {
     e.preventDefault();
+    setErrorMessage("");
+
     if (!fullName.trim() || !phone.trim() || !address.trim()) {
-      alert("Vui lòng điền đầy đủ Họ tên, Số điện thoại và Địa chỉ nhận hàng!");
+      setErrorMessage("Vui lòng điền đầy đủ Họ tên, Số điện thoại và Địa chỉ nhận hàng!");
       return;
     }
 
@@ -81,12 +85,23 @@ export default function Checkout() {
       returnStatus: "none",
       createdAt: new Date().toISOString(),
     };
-    await createOrder(newOrder);
 
-    setCreatedOrderId(orderId);
-    setOrderSuccess(true);
-    clearCart();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setIsSubmitting(true);
+    try {
+      await createOrder(newOrder);
+      setCreatedOrderId(orderId);
+      setOrderSuccess(true);
+      clearCart();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Không thể đặt hàng lúc này. Vui lòng thử lại!"
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (orderSuccess) {
@@ -149,6 +164,12 @@ export default function Checkout() {
         <div className="col-12 col-lg-7">
           <form className="card border p-4 rounded-4 shadow-sm" onSubmit={handleSubmitOrder}>
             <h2 className="h5 fw-bold mb-3">1. Thông tin người nhận</h2>
+
+            {errorMessage && (
+              <div className="alert alert-danger py-2 small" role="alert">
+                {errorMessage}
+              </div>
+            )}
 
             <div className="mb-3">
               <label htmlFor="fullname" className="form-label small fw-semibold">
@@ -253,8 +274,14 @@ export default function Checkout() {
               </label>
             </div>
 
-            <button type="submit" className="btn btn-dark py-2 rounded-3 fw-bold">
-              Xác nhận đặt hàng ({formatPrice(finalTotal)})
+            <button
+              type="submit"
+              className="btn btn-dark py-2 rounded-3 fw-bold"
+              disabled={isSubmitting}
+            >
+              {isSubmitting
+                ? "Đang xử lý đơn hàng..."
+                : `Xác nhận đặt hàng (${formatPrice(finalTotal)})`}
             </button>
           </form>
         </div>
