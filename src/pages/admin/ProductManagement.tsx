@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { products as initialProducts } from "../../data/products";
 import {
   createProduct,
@@ -24,6 +24,39 @@ function readCachedProducts(): Product[] | null {
 
 function saveCachedProducts(list: Product[]) {
   localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(list));
+}
+
+function readImageAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Không thể đọc tệp ảnh"));
+    reader.onload = () => {
+      const rawResult = typeof reader.result === "string" ? reader.result : "";
+      if (!rawResult || file.type === "image/svg+xml" || file.size <= 150 * 1024) {
+        resolve(rawResult);
+        return;
+      }
+
+      const img = new Image();
+      img.onload = () => {
+        const maxWidth = 800;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(rawResult);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = () => resolve(rawResult);
+      img.src = rawResult;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 type FilterType = "all" | "featured" | "bestSeller" | "new";
@@ -57,6 +90,8 @@ export default function ProductManagement() {
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [form, setForm] = useState<ProductForm>(emptyForm);
+  const [selectedFileName, setSelectedFileName] = useState("");
+  const [imageError, setImageError] = useState("");
   // Xóa sản phẩm
   const [deleteId, setDeleteId] = useState<number | null>(null);
   // Phân trang
@@ -107,6 +142,8 @@ export default function ProductManagement() {
   function openAddModal() {
     setEditingProduct(null);
     setForm(emptyForm);
+    setSelectedFileName("");
+    setImageError("");
     setShowModal(true);
   }
 
@@ -120,7 +157,26 @@ export default function ProductManagement() {
       isBestSeller: product.isBestSeller,
       isNew: product.isNew,
     });
+    setSelectedFileName("");
+    setImageError("");
     setShowModal(true);
+  }
+
+  async function handleImageFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setImageError("Vui lòng chọn đúng tệp hình ảnh (PNG, JPG, WEBP, SVG...)");
+      return;
+    }
+    setImageError("");
+    try {
+      const dataUrl = await readImageAsDataUrl(file);
+      setForm((f) => ({ ...f, image: dataUrl }));
+      setSelectedFileName(file.name);
+    } catch {
+      setImageError("Không thể đọc tệp ảnh đã chọn.");
+    }
   }
 
   async function handleDelete(id: number) {
@@ -398,13 +454,53 @@ export default function ProductManagement() {
                   />
                 </div>
                 <div className="mb-3">
-                  <label className="form-label fw-semibold">URL Ảnh</label>
+                  <label className="form-label fw-semibold">
+                    Hình ảnh sản phẩm (chọn từ máy tính)
+                  </label>
                   <input
+                    type="file"
+                    accept="image/*"
                     className="form-control"
-                    value={form.image}
-                    onChange={(e) => setForm((f) => ({ ...f, image: e.target.value }))}
-                    placeholder="https://..."
+                    onChange={(e) => void handleImageFileChange(e)}
                   />
+                  {selectedFileName && (
+                    <small className="text-success d-block mt-1">
+                      Đã chọn: {selectedFileName}
+                    </small>
+                  )}
+                  {imageError && (
+                    <small className="text-danger d-block mt-1">{imageError}</small>
+                  )}
+                  <input
+                    className="form-control form-control-sm mt-2"
+                    value={form.image.startsWith("data:") ? "" : form.image}
+                    onChange={(e) => {
+                      setSelectedFileName("");
+                      setImageError("");
+                      setForm((f) => ({ ...f, image: e.target.value }));
+                    }}
+                    placeholder="Hoặc dán URL ảnh (không bắt buộc)..."
+                  />
+                  {form.image && (
+                    <div className="mt-2 d-flex align-items-center gap-2">
+                      <img
+                        src={form.image}
+                        alt="Xem trước ảnh sản phẩm"
+                        className="rounded border"
+                        style={{ width: 72, height: 52, objectFit: "cover" }}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-secondary"
+                        onClick={() => {
+                          setForm((f) => ({ ...f, image: "" }));
+                          setSelectedFileName("");
+                        }}
+                      >
+                        Xóa ảnh
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <div className="d-flex gap-4 flex-wrap">
                   <div className="form-check">
