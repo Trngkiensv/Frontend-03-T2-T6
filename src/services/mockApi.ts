@@ -27,9 +27,6 @@ const CURRENT_USER_STORAGE_KEY = "blackglasses-current-user";
 const MOCK_API_BASE_URL =
   "https://api.mockfly.dev/mocks/f12fd106-edd2-422b-993d-7a4859484434";
 
-const LOGIN_API_URL = `${MOCK_API_BASE_URL}/login`;
-
-
 const USERS_API_URL = `${MOCK_API_BASE_URL}/users`;
 interface MockLoginRecord {
   id?: string | number;
@@ -176,13 +173,16 @@ export async function login(
     return safeUser;
   }
 
-  const response = await fetch(LOGIN_API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ email, password }),
-  });
+  const response = await fetch(
+    "https://api.mockfly.dev/mocks/f12fd106-edd2-422b-993d-7a4859484434/login",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email, password }),
+    }
+  );
 
   if (!response.ok) {
     throw new Error("Không thể kết nối đến API đăng nhập");
