@@ -10,7 +10,9 @@ export default function TryOnGlasses({ glassesImage }: TryOnGlassesProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [images, setImages] = useState<string[]>(() => {
         try {
-            const saved = JSON.parse(localStorage.getItem("try-on-images") || "[]");
+            const saved = JSON.parse(
+                localStorage.getItem("try-on-images") || "[]",
+            );
             return Array.isArray(saved) ? saved.slice(0, 3) : [];
         } catch {
             return [];
@@ -33,7 +35,6 @@ export default function TryOnGlasses({ glassesImage }: TryOnGlassesProps) {
             alert("chọn file ảnh.");
             return;
         }
-
         const reader = new FileReader();
         reader.onload = () => {
             if (typeof reader.result === "string") {
@@ -44,12 +45,18 @@ export default function TryOnGlasses({ glassesImage }: TryOnGlassesProps) {
         reader.readAsDataURL(file);
     }
 
-    function removeImage(index: number) {
-        saveImages(images.filter((_, i) => i !== index));
+    function removeImage(indexToRemove: number) {
+        const newImages = [];
+        for (let i = 0; i < images.length; i++) {
+            if (i !== indexToRemove) {
+                newImages.push(images[i]);
+            }
+        }
+        saveImages(newImages);
     }
 
     return (
-        <div className="mt-4">
+        <div>
             <button
                 type="button"
                 className="btn btn-outline-primary"
@@ -72,7 +79,6 @@ export default function TryOnGlasses({ glassesImage }: TryOnGlassesProps) {
                             <div key={image} style={{ width: 200 }}>
                                 <img
                                     src={image}
-                                    alt={`Ảnh của bạn ${index + 1}`}
                                     className="img-fluid rounded border"
                                 />
                                 <button
