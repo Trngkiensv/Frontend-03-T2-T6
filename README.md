@@ -1,13 +1,10 @@
 # React + TypeScript + Vite
 
-## Google sign-in demo
+## So sánh sản phẩm
 
-Google sign-in uses Google Identity Services in the browser. Copy `.env.example`
-to `.env.local`, set `VITE_GOOGLE_CLIENT_ID` to a Google OAuth web client ID,
-and register the app's local and deployed origins in that client's settings.
-This project stores accounts and orders in browser local storage. The Google
-ID token is not verified by a server, so this demo flow is not suitable for
-production authentication.
+Chọn **So sánh** trên thẻ sản phẩm, sau đó mở **So sánh** trên thanh đầu
+trang để xem tối đa 3 sản phẩm cạnh nhau. Danh sách và thông tin sản phẩm
+được lưu trong trình duyệt; xóa và chọn lại sản phẩm để cập nhật thông tin.
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 

@@ -15,7 +15,6 @@ import {
   login as loginApi,
   logout as logoutApi,
   register as registerApi,
-  loginWithGoogle as loginWithGoogleApi,
   updateUser,
 } from "../services/mockApi";
 
@@ -24,11 +23,6 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<User>;
-  loginWithGoogle: (profile: {
-    id: string;
-    email: string;
-    fullName: string;
-  }) => Promise<User>;
   register: (data: RegisterData) => Promise<User>;
   logout: () => void;
   updateProfile: (
@@ -50,16 +44,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (credentials: LoginCredentials) => {
     const authenticatedUser = await loginApi(credentials);
-    setUser(authenticatedUser);
-    return authenticatedUser;
-  };
-
-  const loginWithGoogle = async (profile: {
-    id: string;
-    email: string;
-    fullName: string;
-  }) => {
-    const authenticatedUser = await loginWithGoogleApi(profile);
     setUser(authenticatedUser);
     return authenticatedUser;
   };
@@ -95,7 +79,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: Boolean(user),
         isLoading,
         login,
-        loginWithGoogle,
         register,
         logout,
         updateProfile,

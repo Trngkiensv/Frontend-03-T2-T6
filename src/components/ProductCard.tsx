@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
+import { useCompare } from "../context/CompareContext";
 import { formatPrice } from "../utils/format";
 import type { Product } from "../types/product";
 import {
@@ -15,9 +16,12 @@ interface ProductCardProps {
 
 export default function ProductCard({ product }: ProductCardProps) {
     const { addToCart } = useCart();
+    const { products: comparedProducts, addProduct, removeProduct } = useCompare();
     const { user } = useAuth();
     const navigate = useNavigate();
     const [isFavorite, setIsFavorite] = useState(false);
+    const [compareError, setCompareError] = useState("");
+    const isCompared = comparedProducts.some((item) => item.id === product.id);
     const rating = Math.max(0, Math.min(5, product.ratingAverage || 0));
     const stars = Math.round(rating);
 
@@ -37,6 +41,21 @@ export default function ProductCard({ product }: ProductCardProps) {
 
         const favoriteIds = toggleFavoriteProduct(user.id, product);
         setIsFavorite(favoriteIds.includes(product.id));
+    };
+
+    const handleCompareClick = () => {
+        try {
+            setCompareError("");
+            if (isCompared) {
+                removeProduct(product.id);
+            } else {
+                addProduct(product);
+            }
+        } catch (error) {
+            setCompareError(
+                error instanceof Error ? error.message : "Không thể cập nhật so sánh"
+            );
+        }
     };
 
     return (
@@ -69,6 +88,19 @@ export default function ProductCard({ product }: ProductCardProps) {
                 >
                     {isFavorite ? "♥ Đã yêu thích" : "♡ Thêm yêu thích"}
                 </button>
+                <button
+                    type="button"
+                    className={`btn btn-sm mb-2 ${
+                        isCompared ? "btn-secondary" : "btn-outline-secondary"
+                    }`}
+                    onClick={handleCompareClick}
+                    aria-pressed={isCompared}
+                >
+                    {isCompared ? "Bỏ so sánh" : "So sánh"}
+                </button>
+                {compareError && (
+                    <p className="text-danger small" role="alert">{compareError}</p>
+                )}
                 <Link
                     to={`/products/${product.id}`}
                     className="btn btn-outline-dark btn-sm mb-2"

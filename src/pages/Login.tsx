@@ -1,15 +1,14 @@
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
-import GoogleLoginButton from "../components/GoogleLoginButton";
 
 export default function Login() {
   const navigate = useNavigate();
 
   const location = useLocation();
-  const { login, loginWithGoogle } = useAuth();
+  const { login } = useAuth();
 
 
   const [email, setEmail] = useState("");
@@ -39,14 +38,6 @@ export default function Login() {
       setIsSubmitting(false);
     }
   };
-
-  const handleGoogleLogin = useCallback(
-    async (profile: { id: string; email: string; fullName: string }) => {
-      await loginWithGoogle(profile);
-      navigate(redirectPath, { replace: true });
-    },
-    [loginWithGoogle, navigate, redirectPath]
-  );
 
   return (
     <main className="container py-5">
@@ -98,9 +89,6 @@ export default function Login() {
                 {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
               </button>
             </form>
-
-            <div className="text-center my-3">hoặc</div>
-            <GoogleLoginButton onLogin={handleGoogleLogin} />
 
             <p className="text-center text-muted mt-4 mb-0">
               Chưa có tài khoản?{" "}

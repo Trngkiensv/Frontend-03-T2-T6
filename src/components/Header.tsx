@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
+import { useCompare } from "../context/CompareContext";
 
 export default function Header() {
     const { totalQuantity } = useCart();
     const { user } = useAuth();
+    const { products: comparedProducts } = useCompare();
     const [keyword, setKeyword] = useState("");
     const navigate = useNavigate();
     return (
@@ -52,7 +54,7 @@ export default function Header() {
                     </div>
 
                     <div className="col-12 col-md-5 col-lg-4">
-                        <div className="d-flex justify-content-center justify-content-md-end gap-2 align-items-center">
+                        <div className="d-flex flex-wrap justify-content-center justify-content-md-end gap-2 align-items-center">
                             {user?.role === "Admin" && (
                                 <Link
                                     id="header-admin"
@@ -64,6 +66,13 @@ export default function Header() {
                                     <span>Quản trị</span>
                                 </Link>
                             )}
+
+                            <Link
+                                to="/compare"
+                                className="btn btn-outline-secondary text-nowrap"
+                            >
+                                So sánh ({comparedProducts.length})
+                            </Link>
 
                             <Link
                                 to={user ? "/account" : "/login"}
