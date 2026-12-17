@@ -18,6 +18,7 @@ import ProductManagement from "./pages/admin/ProductManagement";
 import { useCart } from "./context/CartContext";
 import ProductDetail from "./pages/ProductDetail";
 import ProductList from "./pages/ProductList";
+import CompareProducts from "./pages/CompareProducts";
 import CustomerManagement from "./pages/admin/CustomerManagement";
 import OrderManagement from "./pages/admin/OrderManagement";
 import BannerManagement from "./pages/admin/BannerManagement";
@@ -71,6 +72,7 @@ export default function App() {
         >
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<ProductList />} />
+          <Route path="/compare" element={<CompareProducts />} />
           <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/categories/:slug" element={<ProductList />} />
           <Route path="/cart" element={<Cart />} />

@@ -637,37 +637,3 @@ export async function resetPassword(
   users[targetIndex] = { ...users[targetIndex], password: newPassword };
   saveUsers(users);
 }
-
-export async function loginWithGoogle(profile: {
-  id: string;
-  email: string;
-  fullName: string;
-}): Promise<User> {
-  const users = loadUsers();
-  let user = users.find(
-    (item) => item.email.toLowerCase() === profile.email.toLowerCase()
-  );
-
-  if (user?.role === "Admin") {
-    throw new Error("Không hỗ trợ đăng nhập Google cho tài khoản quản trị");
-  }
-  if (!user) {
-    user = {
-      id: `google-${profile.id}`,
-      fullName: profile.fullName,
-      email: profile.email.toLowerCase(),
-      phone: "",
-      address: "",
-      addresses: [],
-      authProvider: "google",
-      role: "User",
-      createdAt: new Date().toISOString(),
-    };
-    users.push(user);
-    saveUsers(users);
-  }
-
-  const safeUser = removePassword(user);
-  localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(safeUser));
-  return safeUser;
-}
